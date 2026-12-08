@@ -223,6 +223,7 @@ func TestStageRunsTheExactCommandAndEnvironment(t *testing.T) {
 		"HOME=" + filepath.Join(input.ScratchDir, "scan-home"),
 		"PATH=" + filepath.Join(toolchain.GoRoot, "bin"),
 		"TMPDIR=" + filepath.Join(input.ScratchDir, "scan-tmp"),
+		"XDG_CONFIG_HOME=" + filepath.Join(input.ScratchDir, "scan-home"),
 	}
 	slices.Sort(got)
 	if !slices.Equal(got, want) {

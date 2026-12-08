@@ -94,6 +94,9 @@ has no reachability evidence, and never reads `not_called`.
 `ScanStage` runs `govulncheck -json -mode source ./...` in each module directory, as a
 child in its own process group, so a crash or timeout costs one module. The child's
 environment is built from nothing; a test asserts it whole. The token never reaches it.
+Each scan seeds `<scan-home>/go/telemetry/mode` (and the macOS path beside it) with
+`off` and points `XDG_CONFIG_HOME` at the isolated scan home, because `x/telemetry`
+ignores `GOTELEMETRY` and would otherwise detach a crash-monitor sidecar per child.
 Before any child starts, the module directory and every local replace root are walked
 without following links, and a link resolving outside the checkout refuses the module
 (`link_outside_checkout`): measured, `go list` reads a linked `.go` file and a linked

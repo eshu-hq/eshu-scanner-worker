@@ -114,6 +114,9 @@ func (s *ScanStage) Run(ctx context.Context, input StageInput) (StageOutcome, er
 			return StageOutcome{}, cacheFailure(err)
 		}
 	}
+	if err := seedGoTelemetryMode(input.ScratchDir); err != nil {
+		return StageOutcome{}, cacheFailure(err)
+	}
 	env := scanEnvironment(s.config.Toolchain, cache.modCache, cache.buildCache, input.ScratchDir, s.overrides)
 	outcome := StageOutcome{
 		Figures: map[string]int64{
