@@ -125,14 +125,11 @@ func TestScanChildrenObserveTelemetryOff(t *testing.T) {
 // child environment and asserts it reports telemetry off. The real binary
 // resolves the mode through os.UserConfigDir, so off here proves the seeded
 // file covers the true lookup path; with mode off x/telemetry never reaches
-// startChild, so zero Setsid sidecars follow. It skips cleanly with no host
-// toolchain.
+// startChild, so zero Setsid sidecars follow. The test binary is built by the
+// toolchain, so the host go binary it shells out to is present.
 func TestRealGoTelemetryReportsOff(t *testing.T) {
 	t.Parallel()
 
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("no host go toolchain")
-	}
 	scratch := t.TempDir()
 	for _, dir := range []string{"scan-home", "scan-tmp"} {
 		if err := os.MkdirAll(filepath.Join(scratch, dir), 0o700); err != nil {
@@ -144,7 +141,7 @@ func TestRealGoTelemetryReportsOff(t *testing.T) {
 	}
 	toolchain := Toolchain{GoRoot: hostGoRoot(t)}
 	env := scanEnvironment(toolchain, filepath.Join(scratch, "modcache"), filepath.Join(scratch, "buildcache"), scratch, nil)
-	cmd := exec.Command(filepath.Join(toolchain.GoRoot, "bin", "go"), "telemetry") // #nosec G204 -- the test's own toolchain, fixed arguments
+	cmd := exec.Command(filepath.Join(toolchain.GoRoot, "bin", "go"), "telemetry") // fixed command with static arguments for the test toolchain
 	cmd.Env = env
 	out, err := cmd.Output()
 	if err != nil {
