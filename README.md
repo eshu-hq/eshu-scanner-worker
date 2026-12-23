@@ -88,7 +88,7 @@ unpacking.
 
 ## Development
 
-Go `1.26.11` (pinned in `go.mod`). Run `make ci` for the same lint,
+Go `1.26.12` (pinned in `go.mod`). Run `make ci` for the same lint,
 test, and race lanes CI runs.
 
 ## Contributing, security, license

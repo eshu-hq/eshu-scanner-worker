@@ -166,7 +166,7 @@ func TestStageEmitsOneFactPerPairFromARecordedRun(t *testing.T) {
 	if outcome.Figures["findings_stdlib_dropped"] == 0 {
 		t.Fatalf("figures = %v, want the dropped stdlib findings counted", outcome.Figures)
 	}
-	if outcome.VulnDBLastModified != "2026-11-02T22:01:43Z" || outcome.Labels["vulndb_last_modified"] != outcome.VulnDBLastModified || outcome.Labels["scanner_version"] != GovulncheckVersion {
+	if outcome.VulnDBLastModified != "2026-12-16T21:59:06Z" || outcome.Labels["vulndb_last_modified"] != outcome.VulnDBLastModified || outcome.Labels["scanner_version"] != GovulncheckVersion {
 		t.Fatalf("labels = %v", outcome.Labels)
 	}
 }

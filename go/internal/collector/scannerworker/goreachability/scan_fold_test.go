@@ -58,11 +58,11 @@ func TestParseStreamReadsTheRealSchema(t *testing.T) {
 
 	stream := parseFixture(t, "xtext_v0_3_5_symbol_source.jsonl")
 	config := stream.config
-	if config == nil || config.ScanLevel != "symbol" || config.ScanMode != "source" || config.ScannerVersion != "v1.9.0" || config.DBLastModified != "2026-11-02T22:01:43Z" {
+	if config == nil || config.ScanLevel != "symbol" || config.ScanMode != "source" || config.ScannerVersion != GovulncheckVersion || config.DBLastModified != "2026-12-16T21:59:06Z" {
 		t.Fatalf("config = %+v", config)
 	}
-	if len(stream.findings) != 27 {
-		t.Fatalf("findings = %d, want all 27 recorded", len(stream.findings))
+	if len(stream.findings) != 16 {
+		t.Fatalf("findings = %d, want all 16 recorded", len(stream.findings))
 	}
 	found := false
 	for _, finding := range stream.findings {

@@ -136,7 +136,7 @@ func TestStageBCleanRunIsCompleteTrustedAndConforms(t *testing.T) {
 	for key, value := range map[string]any{
 		"modules_total": 1.0, "modules_analyzed": 1.0, "findings_symbol": 1.0, "findings_not_called": 3.0,
 		"scanner_version": goreachability.GovulncheckVersion, "toolchain": goreachability.PinnedToolchainVersion(),
-		"vulndb_last_modified": "2026-11-02T22:01:43Z", "modcache_pruned": 0.0,
+		"vulndb_last_modified": "2026-12-16T21:59:06Z", "modcache_pruned": 0.0,
 	} {
 		if record[key] != value {
 			t.Errorf("stderr %s = %v, want %v", key, record[key], value)
