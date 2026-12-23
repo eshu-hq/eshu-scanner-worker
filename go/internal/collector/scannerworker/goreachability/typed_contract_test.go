@@ -62,7 +62,7 @@ func TestReachabilityFactDecodesTheTypedProvenance(t *testing.T) {
 	t.Parallel()
 
 	input := StageInput{Claim: testInput(t), InstanceID: "instance-1", RepositoryID: testRepositoryID, SourceCommitSHA: "abc", SourceURI: "https://github.com/o/r"}
-	config := &scanConfig{ScannerVersion: "v1.9.0", ScanLevel: "symbol", ScanMode: "source"}
+	config := &scanConfig{ScannerVersion: GovulncheckVersion, ScanLevel: "symbol", ScanMode: "source"}
 	fact := input.reachabilityFact(Module{RelativePath: "go.mod", Dir: "."}, config, foldedFinding{osv: "GO-2021-0113", module: "example.test/dep", level: "not_called", traceCount: 0})
 	typed, err := factschema.DecodeVulnerabilityGoCallReachability(typedWire(t, fact))
 	if err != nil {
@@ -74,7 +74,7 @@ func TestReachabilityFactDecodesTheTypedProvenance(t *testing.T) {
 	}{
 		"scan_level":        {typed.ScanLevel, "symbol"},
 		"scan_mode":         {typed.ScanMode, "source"},
-		"scanner_version":   {typed.ScannerVersion, "v1.9.0"},
+		"scanner_version":   {typed.ScannerVersion, GovulncheckVersion},
 		"source_commit_sha": {typed.SourceCommitSHA, "abc"},
 		"deepest_module":    {typed.DeepestModule, "example.test/dep"},
 	} {

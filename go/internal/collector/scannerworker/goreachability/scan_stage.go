@@ -21,7 +21,7 @@ const (
 	// GovulncheckVersion is the scanner the image build pins through go.mod's
 	// tool directive. A test holds it equal to go.mod. A stream from any other
 	// version fails its module, because the fold is proven against this one.
-	GovulncheckVersion = "v1.9.0"
+	GovulncheckVersion = "v1.11.0"
 	// defaultModuleTimeout bounds one module's scan.
 	defaultModuleTimeout = 5 * time.Minute
 	// defaultMaxModules bounds the scans per repository.
