@@ -181,18 +181,15 @@ these binaries today.
 | --- | --- | --- |
 | component manifest `0.1.0` (`component.Version`) | eshu core `compatibleCore: >=0.0.5 <0.2.0`, `scannercomponent.Version` `0.1.0` | `go/internal/collector/scannerworker/component/manifest.go`, `testdata/manifests` |
 | wire protocol `collector-sdk/v1alpha3` | eshu core extension host v1alpha3 pagination | `component.protocolVersion` (from eshu-sdk) |
-| `github.com/eshu-hq/eshu-sdk/collector` `v0.2.0-rc.3` | eshu core `go/go.mod` `v0.2.0-rc.3` | `go.mod` |
-| `github.com/eshu-hq/eshu-sdk/factschema` `v0.1.0-rc.17` | eshu core `go/go.mod` `v0.1.0-rc.15` | `go.mod` |
+| `github.com/eshu-hq/eshu-sdk/collector` `v0.2.0-rc.4` | eshu core `go/go.mod` `v0.2.0-rc.5` | `go.mod` |
+| `github.com/eshu-hq/eshu-sdk/factschema` `v0.1.0-rc.24` | eshu core `go/go.mod` `v0.1.0-rc.28` | `go.mod` |
 | image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR (`eshu-hq/eshu#8878`) |
 
-Note on the factschema row: this component pins `v0.1.0-rc.13` while core
-validates at `v0.1.0-rc.15`. The two kinds this component emits —
-`vulnerability.go_module_evidence` (`vulnerability/v1/go_module_evidence.go`)
-and `scanner_worker.warning` (`scannerworker/v1/`) — are byte-identical
-between rc.13 and rc.15; the rc.14/rc.15 changes touch only the CVE and
-source-snapshot shapes, their schemas and fixtures, and docs, none of which
-this component emits. A re-pin rides the next factschema bump that touches an
-emitted kind.
+Note on the SDK rows: `go.mod` in this repository (`collector v0.2.0-rc.4`,
+`factschema v0.1.0-rc.24`) and `go/go.mod` in eshu core (`collector
+v0.2.0-rc.5`, `factschema v0.1.0-rc.28`) are the source of truth when pins
+advance. This repository re-pins when an SDK bump changes the wire protocol
+or an emitted fact kind.
 
 Re-pin rule: take the digests from the approved `release` run of a **push
 to `main`**, never from a tag run. eshu core's
