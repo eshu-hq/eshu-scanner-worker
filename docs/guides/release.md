@@ -15,6 +15,8 @@ effect when core re-pins it (see [SECURITY.md](../../SECURITY.md)).
 So "we shipped a fix" and "the fix is live" are two
 different moments. Check the pin before you celebrate.
 
-Port state and what's still staged live in
-[INTERIM.md](../../INTERIM.md). Run `make ci` before you
-tag; see [contributing](../contributing/README.md).
+Current port state is summarized in the
+[top-level README](../../README.md): the image, SBOM, and OS
+package scanners run under core today, and go-reachability is
+implemented here but not yet admitted by core. Run `make ci`
+before you tag; see [contributing](../contributing/README.md).

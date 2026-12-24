@@ -36,7 +36,7 @@ func moduleRoot(t *testing.T) string {
 // TestImportBoundaryRejectsCoreImports fails on any dependency rooted at
 // the Eshu core module. Shared core packages (postgres claim/ingest
 // handles, workflow, scope, facts, telemetry) stay core-owned until the
-// owning gates land them on a public contract; see INTERIM.md.
+// owning gates land them on a public contract; see docs/internal/INTERIM.md.
 func TestImportBoundaryRejectsCoreImports(t *testing.T) {
 	t.Parallel()
 

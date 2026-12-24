@@ -11,8 +11,9 @@ are consumed by digest, so a fix ships as a new publish from `main` (or a
 | Latest publish from `main` or the latest `v*` tag | Yes |
 | Older digests | No |
 
-Before the first tag the module is pre-release with no cutover authority:
-report issues against `main` and name the commit SHA (Refs
+Before the first release tag the module is pre-release and is
+not yet the version Eshu core runs by default: report issues
+against `main` and name the commit SHA (Refs
 `eshu-hq/eshu#8878`).
 
 ## Reporting a Vulnerability
@@ -170,7 +171,11 @@ on pull requests that change Go code.
 
 The images are only valid against the eshu core and SDK versions below. A
 change to any row lands in this repository and in the eshu re-pin PR in the
-same release.
+same release. Note the protocol boundary: these binaries speak paginated
+`collector-sdk/v1alpha3` to Eshu core's built-in extension host. The
+standalone `eshu-extension-host` speaks single-call
+`collector-sdk/v1alpha1`, rejects `v1alpha3` payloads, and does not run
+these binaries today.
 
 | This repository | Pairs with | Where it is pinned |
 | --- | --- | --- |
@@ -178,7 +183,7 @@ same release.
 | wire protocol `collector-sdk/v1alpha3` | eshu core extension host v1alpha3 pagination | `component.protocolVersion` (from eshu-sdk) |
 | `github.com/eshu-hq/eshu-sdk/collector` `v0.2.0-rc.3` | eshu core `go/go.mod` `v0.2.0-rc.3` | `go.mod` |
 | `github.com/eshu-hq/eshu-sdk/factschema` `v0.1.0-rc.17` | eshu core `go/go.mod` `v0.1.0-rc.15` | `go.mod` |
-| image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR (`eshu-hq/eshu#8878` box 10) |
+| image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR (`eshu-hq/eshu#8878`) |
 
 Note on the factschema row: this component pins `v0.1.0-rc.13` while core
 validates at `v0.1.0-rc.15`. The two kinds this component emits —
