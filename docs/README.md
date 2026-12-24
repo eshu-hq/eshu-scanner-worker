@@ -20,6 +20,16 @@ debugging a run, head for the guides.
 | [Diagrams](diagrams/README.md) | Every diagram, with captions and text versions |
 | [Decisions](decisions/README.md) | Architecture decision records |
 | [Contributing](contributing/README.md) | Local checks before you open a pull request |
+| [Go reachability analyzer](../go/internal/collector/scannerworker/goreachability/README.md) | How the Go reachability scanner works: generations, retry rules, measured budgets, and limits |
+
+One protocol boundary worth knowing up front: these binaries
+speak paginated `collector-sdk/v1alpha3` and are run by Eshu
+core's built-in extension host. The standalone
+`eshu-extension-host` speaks single-call
+`collector-sdk/v1alpha1`, rejects `v1alpha3` payloads, and does
+not run these programs today. See the
+[top-level README](../README.md) and
+[contracts](concepts/contracts.md).
 
 A claim is one unit of work Eshu hands out, a fact is one
 stored observation, an SBOM is a list of the components in a

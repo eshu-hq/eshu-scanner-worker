@@ -1,8 +1,10 @@
 # eshu-scanner-worker
 
-Status: pre-release. Three scanners were moved here from Eshu core.
-A fourth, Go reachability, is new here and core doesn't admit it yet
-(see [INTERIM.md](INTERIM.md)).
+Status: pre-release. Three scanners (image, SBOM, and OS package)
+were moved here from Eshu core and run under core today. A fourth,
+Go reachability, is new here: it is implemented in this repo
+(including the `govulncheck` call-reachability stage), but Eshu
+core does not admit it yet, so core does not hand it work today.
 
 Let's get this out of the way first: this repo is not a service.
 There's no daemon, nothing listens on a port, and nothing polls for
@@ -20,6 +22,35 @@ flowchart LR
 In words: the host starts one scanner per job and feeds it one
 request. The scanner writes one result page and exits. The host
 sends the result to core. Nothing here stays running between jobs.
+
+## How the five platform services fit together
+
+```mermaid
+flowchart LR
+    PROV["External Providers<br/>(GitHub, GitLab, AWS, GCP,<br/>Jira, PagerDuty, Bitbucket)"] -->|"signed webhooks"| WH["eshu-webhook<br/>(pre-release HTTP service)<br/>verifies & normalizes triggers"]
+    WH -->|"POST /api/v1/webhook/intake/*"| CORE["Eshu core<br/>(intake API, reducer,<br/>graph & built-in host)"]
+    WF["eshu-workflow<br/>(pre-release: coordinator + claim-plane)<br/>plans runs & leases work claims"] -->|"leased claims"| EH["eshu-extension-host<br/>(pre-release standalone host)<br/>runs single-call collector-sdk/v1alpha1"]
+    EH -->|"commit results & complete claim"| WF
+    WF -.->|"claim & run coordination"| CORE
+    CORE -->|"paginated collector-sdk/v1alpha3<br/>(via core extension host)"| SW["eshu-scanner-worker<br/>(pre-release CLI binaries)<br/>4 short-lived scanner programs"]
+    SW -->|"stdout result pages"| CORE
+    ING["eshu-ingester<br/>(experimental scaffold)<br/>in-memory batcher prototype"] -.->|"planned intake step,<br/>not wired in production"| CORE
+```
+
+## Which protocol these binaries speak
+
+The four programs in this repo speak **paginated
+`collector-sdk/v1alpha3`** over stdin/stdout. They are invoked by
+**Eshu core's built-in extension host**, which sends one request,
+reads one result page, and re-invokes with a cursor while more
+pages remain.
+
+The standalone `eshu-extension-host` is a different host: it
+currently speaks **single-call `collector-sdk/v1alpha1`** and
+rejects `v1alpha3` payloads. So `eshu-scanner-worker` binaries are
+**not** run under the standalone `eshu-extension-host` today.
+Ignore any cross-link that suggests otherwise; use core's
+built-in host for these four programs.
 
 ## When you'd use it, and when you wouldn't
 
@@ -63,7 +94,7 @@ go run ./go/cmd/scanner-component-osruntime < request.json > result.json
 | [docs/diagrams/README.md](docs/diagrams/README.md) | Every diagram, with captions and text versions |
 | [docs/decisions/README.md](docs/decisions/README.md) | Architecture decision records |
 | [docs/contributing/README.md](docs/contributing/README.md) | Local checks before a pull request |
-| [INTERIM.md](INTERIM.md) | Port state and what's still staged |
+| [Go reachability analyzer](go/internal/collector/scannerworker/goreachability/README.md) | How the Go reachability scanner works: generations, retry rules, measured budgets, and limits |
 | [SECURITY.md](SECURITY.md) | Supported versions, token rules, and input budgets |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | CI lanes and local checks |
 
@@ -80,7 +111,9 @@ unpacking.
 - [eshu-sdk](https://github.com/eshu-hq/eshu-sdk): the collector
   contract. These programs speak `collector-sdk/v1alpha3`.
 - [eshu-extension-host](https://github.com/eshu-hq/eshu-extension-host):
-  the standalone supervisor for component collectors like these.
+  the standalone host. It speaks single-call
+  `collector-sdk/v1alpha1` today and does not run these
+  `v1alpha3` scanner binaries; core's built-in host does.
 - [eshu-deploy](https://github.com/eshu-hq/eshu-deploy): Helm charts and
   Compose files for running the stack.
 - [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md) and the 31-repo

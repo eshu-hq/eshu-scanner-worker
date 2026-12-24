@@ -2,13 +2,23 @@
 
 ## Place in Eshu
 
-These scanners are leaf workers in Eshu. Core's host starts
-one per job; the scanner reads one request, scans one
-target, writes one result page, and exits; the host sends
-the result to core, which commits the facts. Nothing here
-stays running between jobs. Three scanners were moved here
-from core; go-reachability is new here and core doesn't
-admit it yet (see [INTERIM.md](../../INTERIM.md)).
+These scanners are short-lived workers in Eshu. Core's
+built-in extension host starts one per job; the scanner reads
+one request, scans one target, writes one result page, and
+exits; the host sends the result to core, which commits the
+facts. Nothing here stays running between jobs. Three
+scanners were moved here from core; go-reachability is new
+here and core doesn't admit it yet.
+
+## Protocol boundary
+
+All four programs speak **paginated
+`collector-sdk/v1alpha3`** over stdin/stdout and are invoked
+by **Eshu core's built-in extension host**. The standalone
+`eshu-extension-host` currently speaks **single-call
+`collector-sdk/v1alpha1`** and rejects `v1alpha3` payloads,
+so these binaries are **not** run under the standalone
+`eshu-extension-host` today.
 
 Diagrams live in [diagrams](../diagrams/README.md). The
 [top-level README](../../README.md) keeps one overview
@@ -37,5 +47,9 @@ installed is in the [seed guide](../guides/seed.md).
 - [eshu-sdk](https://github.com/eshu-hq/eshu-sdk): the
   collector contract (`collector-sdk/v1alpha3`).
 - [eshu-extension-host](https://github.com/eshu-hq/eshu-extension-host):
-  the standalone supervisor for component collectors like
-  these.
+  the standalone host (single-call `collector-sdk/v1alpha1`).
+  It does not run these `v1alpha3` binaries today; core's
+  built-in host does.
+- [Go reachability analyzer](../../go/internal/collector/scannerworker/goreachability/README.md):
+  generations, retry rules, measured budgets, and limits for
+  the go-reachability scanner.

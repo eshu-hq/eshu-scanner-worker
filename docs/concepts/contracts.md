@@ -14,6 +14,16 @@ exit `1` is a failure the host treats as retryable. If more
 pages remain, the host runs it again with the cursor. The
 protocol on the wire is `collector-sdk/v1alpha3`.
 
+## Which host runs these programs
+
+These binaries speak **paginated `collector-sdk/v1alpha3`**
+over stdin/stdout and are invoked by **Eshu core's built-in
+extension host**. The standalone `eshu-extension-host`
+currently speaks **single-call `collector-sdk/v1alpha1`**
+and rejects `v1alpha3` payloads, so `eshu-scanner-worker`
+is **not** run under the standalone `eshu-extension-host`
+today. Treat any cross-link suggesting otherwise as stale.
+
 Data in is one request holding the claim, the contract, and
 config. For image, SBOM, and osruntime the config carries
 `targets`, `acceptance_unit_id`, and optional
@@ -40,17 +50,18 @@ The first three scanners were ported from core, and their
 output is tested against recorded expected outputs from
 core. There's one known difference: rootfs
 `vulnerability.os_package` facts carry the claim observation
-time, not the file-read time. See [INTERIM.md](../../INTERIM.md).
+time, not the file-read time.
 
 ## Go reachability is the odd one out
 
 It differs in three ways. First, it takes its target and a
 short-lived GitHub installation token from the host
 (`host_derived_target`, `host_github_app_token`), not from
-saved settings, and core doesn't admit it yet (see
-[INTERIM.md](../../INTERIM.md)). Second, it fetches one
+saved settings, and core doesn't admit it yet. Second, it fetches one
 commit, reads `go.mod` files, then runs the seeded
 `govulncheck` per module; the token goes only to
 `github.com` unless `allowed_clone_hosts` names other hosts.
 Third, it needs a `git` binary on `PATH`. Limits and token
-rules are in [SECURITY.md](../../SECURITY.md).
+rules are in [SECURITY.md](../../SECURITY.md). Deep detail on
+how this analyzer decides generations, retries, and budgets is
+in the [Go reachability analyzer notes](../../go/internal/collector/scannerworker/goreachability/README.md).
