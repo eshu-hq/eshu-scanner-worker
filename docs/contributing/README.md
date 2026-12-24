@@ -22,6 +22,6 @@ proves each lint and test lane catches a planted defect.
 It's a checker for the checks, not a CI gate.
 
 Report security problems as described in
-[SECURITY.md](../../SECURITY.md). Source files carry
-`SPDX-License-Identifier: MIT`; there's no separate LICENSE
-file in this tree.
+[SECURITY.md](../../SECURITY.md), not as a public issue.
+The license is MIT; see [LICENSE](../../LICENSE). Source files also
+carry `SPDX-License-Identifier: MIT`.
