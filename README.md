@@ -128,6 +128,5 @@ test, and race lanes CI runs.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
 request. Report security problems as described in
-[SECURITY.md](SECURITY.md), not as a public issue. Source files
-carry `SPDX-License-Identifier: MIT`. There's no separate LICENSE
-file in this tree.
+[SECURITY.md](SECURITY.md), not as a public issue. The license is MIT; see [LICENSE](LICENSE). Source files also
+carry `SPDX-License-Identifier: MIT`.
