@@ -7,7 +7,7 @@
 // separate component process. The page envelope, request continuation, and
 // page bound come from the published eshu-sdk/collector module.
 //
-// Port status (eshu-hq/eshu#8878 box 10): all three analyzers are ported
+// Port status (eshu-hq/eshu#8878): all three analyzers are ported
 // and proven byte-identical to the committed core parity goldens, except
 // that rootfs vulnerability.os_package facts carry the claim observation time
 // instead of the rootfs read time. Every fact of one claim carries the
