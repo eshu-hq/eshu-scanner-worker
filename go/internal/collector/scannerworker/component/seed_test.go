@@ -147,11 +147,43 @@ func TestSeedMatchesSDKManifestStampingAndInstall(t *testing.T) {
 	if err := Seed(IDOSRuntime, []string{"--dest", seedDest, "--image-ref", ref}); err != nil {
 		t.Fatalf("Seed: %v", err)
 	}
-	gotManifest, err := os.ReadFile(filepath.Join(seedDest, "manifest.yaml"))
+	manifestPath := filepath.Join(seedDest, "manifest.yaml")
+	gotManifest, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read seeded manifest: %v", err)
 	}
 	if !bytes.Equal(gotManifest, sdkManifest) {
 		t.Fatalf("seeded manifest differs from sdkseed.ManifestFor:\ngot:\n%s\nwant:\n%s", gotManifest, sdkManifest)
+	}
+	manifestInfo, err := os.Stat(manifestPath)
+	if err != nil {
+		t.Fatalf("stat seeded manifest: %v", err)
+	}
+	if manifestInfo.Mode().Perm() != 0o644 {
+		t.Fatalf("manifest mode = %v, want 0644", manifestInfo.Mode().Perm())
+	}
+
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatalf("os.Executable: %v", err)
+	}
+	wantBin, err := os.ReadFile(executable)
+	if err != nil {
+		t.Fatalf("read running executable: %v", err)
+	}
+	collectorPath := filepath.Join(seedDest, "collector")
+	gotBin, err := os.ReadFile(collectorPath)
+	if err != nil {
+		t.Fatalf("read seeded collector: %v", err)
+	}
+	if !bytes.Equal(gotBin, wantBin) {
+		t.Fatalf("seeded collector binary differs from running executable (got %d bytes, want %d bytes)", len(gotBin), len(wantBin))
+	}
+	collectorInfo, err := os.Stat(collectorPath)
+	if err != nil {
+		t.Fatalf("stat seeded collector: %v", err)
+	}
+	if collectorInfo.Mode().Perm() != 0o755 {
+		t.Fatalf("collector mode = %v, want 0755", collectorInfo.Mode().Perm())
 	}
 }
