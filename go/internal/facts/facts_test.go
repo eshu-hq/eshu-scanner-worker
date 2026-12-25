@@ -3,7 +3,12 @@
 
 package facts
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/eshu-hq/eshu-sdk/factschema/identity"
+)
 
 // TestStableIDMatchesCoreComputedKey pins StableID against a key the eshu
 // core computed: the first vulnerability.os_package stable key in the
@@ -25,6 +30,16 @@ func TestStableIDMatchesCoreComputedKey(t *testing.T) {
 	const want = "8824349edfd182edbd781463620dd1b8d2f46dbeeaf39f933e7800a5947f2019"
 	if got != want {
 		t.Fatalf("StableID() = %q, want core-computed %q", got, want)
+	}
+
+	when := time.Date(2026, time.May, 4, 3, 2, 1, 9, time.FixedZone("offset", -1800))
+	nested := map[string]any{
+		"tags": []string{"a", "b"},
+		"at":   when,
+		"meta": []any{map[string]any{"k": "v"}},
+	}
+	if sdkID := identity.StableID("vulnerability.os_package", nested); StableID("vulnerability.os_package", nested) != sdkID {
+		t.Fatalf("StableID() != factschema/identity.StableID() (%q)", sdkID)
 	}
 }
 

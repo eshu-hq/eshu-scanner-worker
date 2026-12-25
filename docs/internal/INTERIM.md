@@ -167,7 +167,7 @@ Core-import replacements:
 | `internal/facts/supply/chain` (SBOM + vulnerability kinds, versions) | satellite-local `go/internal/facts/supply/chain`, kinds bound to eshu-sdk `factschema.FactKind*` | the SDK has kind constants but no schema-version tables or `vulnerability.warning` |
 | `internal/scope` (`CollectorScannerWorker`) | satellite-local `go/internal/scope` | the SDK has no scope package |
 | `internal/factenvelope` (`SDKFactFromInternal`) | satellite-local `go/internal/factenvelope` | projection of the local envelope |
-| `internal/urlredact` (`CarriesUserinfo`) | verbatim `authority.go` in `go/internal/urlredact` | the SDK exposes no userinfo check |
+| `internal/urlredact` (`CarriesUserinfo`) | `go/internal/urlredact` forwarding to eshu-sdk `collector/urlredact` (`v0.2.0`) | unified on the published SDK authority and userinfo helpers (`eshu-hq/eshu-sdk#144`) |
 | `internal/packageidentity` | verbatim copy in `go/internal/packageidentity` | the SDK has no package-identity package; the copy must track core changes |
 
 ## Not yet ported

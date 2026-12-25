@@ -237,7 +237,7 @@ func TestProbeCutByDeadlineIsAnalysisTimeout(t *testing.T) {
 	t.Parallel()
 
 	toolchain, _ := fakeScanner(t, "cat "+fixturePath(t, "xtext_v0_3_5_symbol_source.jsonl"))
-	writeFakeGo(t, toolchain, "#!/bin/sh\nexec /usr/bin/sleep 30\n")
+	writeFakeGo(t, toolchain, "#!/bin/sh\nPATH=/usr/bin:/bin exec sleep 30\n")
 	input := stageInput(t, "go.mod")
 	input.Claim.Attempt = 2
 	start := time.Now()
@@ -262,7 +262,7 @@ func TestProbeDeadlineOnTheFailedScanArmIsAnalysisTimeout(t *testing.T) {
 	t.Parallel()
 
 	toolchain, _ := fakeScanner(t, failingScannerBody(t, "stderr_type_error.txt"))
-	writeFakeGo(t, toolchain, "#!/bin/sh\nexec /usr/bin/sleep 30\n")
+	writeFakeGo(t, toolchain, "#!/bin/sh\nPATH=/usr/bin:/bin exec sleep 30\n")
 	input := stageInput(t, "go.mod")
 	input.Claim.Attempt = 2
 	start := time.Now()

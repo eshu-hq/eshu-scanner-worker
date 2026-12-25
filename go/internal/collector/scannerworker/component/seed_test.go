@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/eshu-hq/eshu-sdk/collector/conformance"
+	sdkseed "github.com/eshu-hq/eshu-sdk/collector/seed"
 	"gopkg.in/yaml.v3"
 )
 
@@ -96,8 +97,11 @@ func TestSeedFailsClosedWritingNothing(t *testing.T) {
 	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	if err := Seed(IDOSRuntime, []string{"--dest", filepath.Join(blocked, "runtime"), "--image-ref", good}); err == nil {
+	unwritable := filepath.Join(blocked, "runtime")
+	if err := Seed(IDOSRuntime, []string{"--dest", unwritable, "--image-ref", good}); err == nil {
 		t.Fatal("Seed(unwritable dest) error = nil, want rejection")
+	} else if strings.Contains(err.Error(), unwritable) || strings.Contains(err.Error(), blocked) || strings.Contains(err.Error(), string(filepath.Separator)) || strings.Contains(err.Error(), digest) {
+		t.Fatalf("Seed(unwritable dest): error %q echoes path or image digest", err)
 	}
 }
 
@@ -107,17 +111,87 @@ func TestSeedFailsClosedWritingNothing(t *testing.T) {
 func TestSeedWriteFailuresAndFlagForms(t *testing.T) {
 	t.Parallel()
 
-	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + strings.Repeat("c", 64)
+	digest := strings.Repeat("c", 64)
+	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + digest
 	for _, blocked := range []string{"collector", "manifest.yaml"} {
 		dest := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dest, blocked, "x"), 0o755); err != nil {
 			t.Fatalf("MkdirAll: %v", err)
 		}
-		if err := Seed(IDOSRuntime, []string{"--dest=" + dest, "--image-ref", ref}); err == nil {
+		err := Seed(IDOSRuntime, []string{"--dest=" + dest, "--image-ref", ref})
+		if err == nil {
 			t.Fatalf("Seed(blocked %s) error = nil, want rejection", blocked)
+		}
+		if strings.Contains(err.Error(), dest) || strings.Contains(err.Error(), string(filepath.Separator)) || strings.Contains(err.Error(), digest) {
+			t.Fatalf("Seed(blocked %s): error %q echoes path or image digest", blocked, err)
 		}
 	}
 	if _, err := emittedKinds("no_such_analyzer"); err == nil {
 		t.Fatal("emittedKinds(unknown) error = nil")
+	}
+}
+
+// TestSeedMatchesSDKManifestStampingAndInstall proves Seed produces byte-exact
+// manifest and binary artifacts matching eshu-sdk/collector/seed.ManifestFor +
+// seed.Install.
+func TestSeedMatchesSDKManifestStampingAndInstall(t *testing.T) {
+	t.Parallel()
+
+	baseManifest, err := ManifestFor("os_package_extraction")
+	if err != nil {
+		t.Fatalf("ManifestFor: %v", err)
+	}
+	baseYAML, err := yaml.Marshal(baseManifest)
+	if err != nil {
+		t.Fatalf("yaml.Marshal: %v", err)
+	}
+	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + strings.Repeat("d", 64)
+	sdkManifest, err := sdkseed.ManifestFor(baseYAML, ref)
+	if err != nil {
+		t.Fatalf("sdkseed.ManifestFor: %v", err)
+	}
+
+	seedDest := filepath.Join(t.TempDir(), "seeded")
+	if err := Seed(IDOSRuntime, []string{"--dest", seedDest, "--image-ref", ref}); err != nil {
+		t.Fatalf("Seed: %v", err)
+	}
+	manifestPath := filepath.Join(seedDest, "manifest.yaml")
+	gotManifest, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatalf("read seeded manifest: %v", err)
+	}
+	if !bytes.Equal(gotManifest, sdkManifest) {
+		t.Fatalf("seeded manifest differs from sdkseed.ManifestFor:\ngot:\n%s\nwant:\n%s", gotManifest, sdkManifest)
+	}
+	manifestInfo, err := os.Stat(manifestPath)
+	if err != nil {
+		t.Fatalf("stat seeded manifest: %v", err)
+	}
+	if manifestInfo.Mode().Perm() != 0o644 {
+		t.Fatalf("manifest mode = %v, want 0644", manifestInfo.Mode().Perm())
+	}
+
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatalf("os.Executable: %v", err)
+	}
+	wantBin, err := os.ReadFile(executable)
+	if err != nil {
+		t.Fatalf("read running executable: %v", err)
+	}
+	collectorPath := filepath.Join(seedDest, "collector")
+	gotBin, err := os.ReadFile(collectorPath)
+	if err != nil {
+		t.Fatalf("read seeded collector: %v", err)
+	}
+	if !bytes.Equal(gotBin, wantBin) {
+		t.Fatalf("seeded collector binary differs from running executable (got %d bytes, want %d bytes)", len(gotBin), len(wantBin))
+	}
+	collectorInfo, err := os.Stat(collectorPath)
+	if err != nil {
+		t.Fatalf("stat seeded collector: %v", err)
+	}
+	if collectorInfo.Mode().Perm() != 0o755 {
+		t.Fatalf("collector mode = %v, want 0755", collectorInfo.Mode().Perm())
 	}
 }

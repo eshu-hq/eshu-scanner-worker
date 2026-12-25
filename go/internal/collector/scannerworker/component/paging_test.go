@@ -9,10 +9,8 @@ import (
 )
 
 // TestPageBoundMirrorsSDKAccounting pins the page-bound arithmetic against
-// the host stdout limit, mirroring collector.PageBoundForStdout in
-// sdk/go/collector: the 4 MiB limit minus 64 KiB envelope headroom.
-// Reconcile with the SDK helper when the eshu-sdk/collector pin carries
-// pagination.
+// the host stdout limit through collector.PageBoundForStdout in
+// eshu-sdk/collector v0.2.0: the 4 MiB limit minus 64 KiB envelope headroom.
 func TestPageBoundMirrorsSDKAccounting(t *testing.T) {
 	t.Parallel()
 
