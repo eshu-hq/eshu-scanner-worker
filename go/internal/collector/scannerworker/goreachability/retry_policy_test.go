@@ -113,7 +113,7 @@ func TestGoneModuleIsTerminalLikeNotFound(t *testing.T) {
 func TestTimeoutRetryDelayIsSixty(t *testing.T) {
 	t.Parallel()
 
-	toolchain, _ := fakeScanner(t, "exec /usr/bin/sleep 30")
+	toolchain, _ := fakeScanner(t, "exec sleep 30")
 	short := func(c *ScanConfig) { c.ModuleTimeout = 300 * time.Millisecond }
 	_, err := runStage(t, toolchain, stageInput(t, "go.mod"), short)
 	wantFailure(t, err, scannerworker.FailureClassTimeout, true)
@@ -140,7 +140,7 @@ func TestFailFastStopsAtTheFirstRetryableModule(t *testing.T) {
 		}
 	}
 
-	toolchain, log := fakeScanner(t, `case "$PWD" in */slow) exec /usr/bin/sleep 30;; *) cat `+fixturePath(t, "xtext_v0_3_5_symbol_source.jsonl")+`;; esac`)
+	toolchain, log := fakeScanner(t, `case "$PWD" in */slow) exec sleep 30;; *) cat `+fixturePath(t, "xtext_v0_3_5_symbol_source.jsonl")+`;; esac`)
 	_, err := runStage(t, toolchain, stageInput(t, "slow/go.mod", "good/go.mod"), func(c *ScanConfig) { c.ModuleTimeout = 300 * time.Millisecond })
 	wantFailure(t, err, scannerworker.FailureClassTimeout, true)
 	if got := strings.Count(readLog(t, log), "CALL "); got != 1 {

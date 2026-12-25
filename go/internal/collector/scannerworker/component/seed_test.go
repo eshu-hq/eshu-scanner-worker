@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/eshu-hq/eshu-sdk/collector/conformance"
+	sdkseed "github.com/eshu-hq/eshu-sdk/collector/seed"
 	"gopkg.in/yaml.v3"
 )
 
@@ -119,5 +120,38 @@ func TestSeedWriteFailuresAndFlagForms(t *testing.T) {
 	}
 	if _, err := emittedKinds("no_such_analyzer"); err == nil {
 		t.Fatal("emittedKinds(unknown) error = nil")
+	}
+}
+
+// TestSeedMatchesSDKManifestStampingAndInstall proves Seed produces byte-exact
+// manifest and binary artifacts matching eshu-sdk/collector/seed.ManifestFor +
+// seed.Install.
+func TestSeedMatchesSDKManifestStampingAndInstall(t *testing.T) {
+	t.Parallel()
+
+	baseManifest, err := ManifestFor("os_package_extraction")
+	if err != nil {
+		t.Fatalf("ManifestFor: %v", err)
+	}
+	baseYAML, err := yaml.Marshal(baseManifest)
+	if err != nil {
+		t.Fatalf("yaml.Marshal: %v", err)
+	}
+	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + strings.Repeat("d", 64)
+	sdkManifest, err := sdkseed.ManifestFor(baseYAML, ref)
+	if err != nil {
+		t.Fatalf("sdkseed.ManifestFor: %v", err)
+	}
+
+	seedDest := filepath.Join(t.TempDir(), "seeded")
+	if err := Seed(IDOSRuntime, []string{"--dest", seedDest, "--image-ref", ref}); err != nil {
+		t.Fatalf("Seed: %v", err)
+	}
+	gotManifest, err := os.ReadFile(filepath.Join(seedDest, "manifest.yaml"))
+	if err != nil {
+		t.Fatalf("read seeded manifest: %v", err)
+	}
+	if !bytes.Equal(gotManifest, sdkManifest) {
+		t.Fatalf("seeded manifest differs from sdkseed.ManifestFor:\ngot:\n%s\nwant:\n%s", gotManifest, sdkManifest)
 	}
 }

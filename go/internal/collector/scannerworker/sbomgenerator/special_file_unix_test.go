@@ -181,9 +181,16 @@ func TestCollectIgnoresFIFOAtManifestPath(t *testing.T) {
 
 // TestReadManifestRejectsSocketSwappedInAfterWalk proves a unix socket at a
 // manifest path fails closed as an unsupported target. open(2) on a socket
-// returns ENXIO, which is not a transient read error.
+// returns ENXIO on Linux and EOPNOTSUPP on Darwin/BSD, neither of which is a
+// transient read error.
 func TestReadManifestRejectsSocketSwappedInAfterWalk(t *testing.T) {
 	t.Parallel()
+
+	for _, code := range []syscall.Errno{syscall.ENXIO, syscall.EOPNOTSUPP, syscall.ELOOP, syscall.EMLINK} {
+		if !isNotRegularOpenError(code) {
+			t.Fatalf("isNotRegularOpenError(%v) = false, want true", code)
+		}
+	}
 
 	// A unix socket path is limited to about 104 bytes, so bind in a short
 	// temp dir rather than the long t.TempDir() path.

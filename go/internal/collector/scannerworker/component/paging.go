@@ -27,7 +27,7 @@ const (
 
 // pageBoundForStdout derives the per-call page byte bound from the host's
 // stdout limit through the published eshu-sdk/collector pagination contract
-// (collector.PageBoundForStdout, v0.2.0-rc.3), so the satellite and the host
+// (collector.PageBoundForStdout, v0.2.0), so the satellite and the host
 // size pages with the same headroom.
 func pageBoundForStdout(stdoutLimitBytes int64) (int64, error) {
 	bound, err := sdkcollector.PageBoundForStdout(stdoutLimitBytes)
