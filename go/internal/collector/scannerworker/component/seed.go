@@ -5,7 +5,6 @@ package component
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -181,7 +180,7 @@ func writeSeed(dest string, manifest conformance.Manifest, executable string) er
 		BinaryName:     seedCollectorName,
 		ManifestName:   seedManifestName,
 	}); err != nil {
-		return fmt.Errorf("seed: %w", err)
+		return errors.New("seed: cannot install collector artifacts")
 	}
 	return nil
 }

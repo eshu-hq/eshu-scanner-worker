@@ -97,8 +97,11 @@ func TestSeedFailsClosedWritingNothing(t *testing.T) {
 	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	if err := Seed(IDOSRuntime, []string{"--dest", filepath.Join(blocked, "runtime"), "--image-ref", good}); err == nil {
+	unwritable := filepath.Join(blocked, "runtime")
+	if err := Seed(IDOSRuntime, []string{"--dest", unwritable, "--image-ref", good}); err == nil {
 		t.Fatal("Seed(unwritable dest) error = nil, want rejection")
+	} else if strings.Contains(err.Error(), unwritable) || strings.Contains(err.Error(), blocked) || strings.Contains(err.Error(), string(filepath.Separator)) || strings.Contains(err.Error(), digest) {
+		t.Fatalf("Seed(unwritable dest): error %q echoes path or image digest", err)
 	}
 }
 
@@ -108,14 +111,19 @@ func TestSeedFailsClosedWritingNothing(t *testing.T) {
 func TestSeedWriteFailuresAndFlagForms(t *testing.T) {
 	t.Parallel()
 
-	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + strings.Repeat("c", 64)
+	digest := strings.Repeat("c", 64)
+	ref := "ghcr.io/eshu-hq/scanner-osruntime@sha256:" + digest
 	for _, blocked := range []string{"collector", "manifest.yaml"} {
 		dest := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dest, blocked, "x"), 0o755); err != nil {
 			t.Fatalf("MkdirAll: %v", err)
 		}
-		if err := Seed(IDOSRuntime, []string{"--dest=" + dest, "--image-ref", ref}); err == nil {
+		err := Seed(IDOSRuntime, []string{"--dest=" + dest, "--image-ref", ref})
+		if err == nil {
 			t.Fatalf("Seed(blocked %s) error = nil, want rejection", blocked)
+		}
+		if strings.Contains(err.Error(), dest) || strings.Contains(err.Error(), string(filepath.Separator)) || strings.Contains(err.Error(), digest) {
+			t.Fatalf("Seed(blocked %s): error %q echoes path or image digest", blocked, err)
 		}
 	}
 	if _, err := emittedKinds("no_such_analyzer"); err == nil {
