@@ -46,8 +46,9 @@ Component lane, first slice (os_package_extraction):
 - `scannerworker/sbomgenerator/` (third slice): analyzer, repository
   source, lockfile parsers, envelopes, warning aggregation; wired into the
   runner as sbom_generation.
-- `go/internal/packageidentity/`: verbatim copy with its tests (it has no
-  eshu-hq imports; the SDK has no package-identity package).
+- Package identity: imports `github.com/eshu-hq/eshu-sdk/factschema/packageidentity`
+  directly (the earlier local copy was deleted once `factschema v0.2.0`
+  published the shared package).
 - Parity proof: `component/parity_{osruntime,image,sbom}_test.go` reproduce
   the core goldens `testdata/scanner-parity/{osruntime,image,sbom}.json`
   byte for byte, and the runner's v1alpha3 pages equal the pages built from
@@ -167,8 +168,8 @@ Core-import replacements:
 | `internal/facts/supply/chain` (SBOM + vulnerability kinds, versions) | satellite-local `go/internal/facts/supply/chain`, kinds bound to eshu-sdk `factschema.FactKind*` | the SDK has kind constants but no schema-version tables or `vulnerability.warning` |
 | `internal/scope` (`CollectorScannerWorker`) | satellite-local `go/internal/scope` | the SDK has no scope package |
 | `internal/factenvelope` (`SDKFactFromInternal`) | satellite-local `go/internal/factenvelope` | projection of the local envelope |
-| `internal/urlredact` (`CarriesUserinfo`) | `go/internal/urlredact` forwarding to eshu-sdk `collector/urlredact` (`v0.2.0`) | unified on the published SDK authority and userinfo helpers (`eshu-hq/eshu-sdk#144`) |
-| `internal/packageidentity` | verbatim copy in `go/internal/packageidentity` | the SDK has no package-identity package; the copy must track core changes |
+| `internal/urlredact` (`CarriesUserinfo`) | direct import of eshu-sdk `collector/urlredact` (`v0.3.0`) | unified on the published SDK authority and userinfo helpers (local wrapper deleted) |
+| `internal/packageidentity` | direct import of eshu-sdk `factschema/packageidentity` (`v0.2.0`) | unified on the published SDK package-identity normalizer (local copy deleted) |
 
 ## Not yet ported
 

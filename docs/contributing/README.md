@@ -5,8 +5,8 @@ before opening a pull request; this is the short version.
 
 Go version is pinned in `go.mod` (`go 1.26.12`, module
 `github.com/eshu-hq/eshu-scanner-worker`). Current SDK pins in
-`go.mod` are `eshu-sdk/collector v0.2.0` and
-`eshu-sdk/factschema v0.1.0` (treat `go.mod` as the source of
+`go.mod` are `eshu-sdk/collector v0.3.0` and
+`eshu-sdk/factschema v0.2.0` (treat `go.mod` as the source of
 truth when pins advance); `govulncheck` is pinned by the `tool`
 directive.
 

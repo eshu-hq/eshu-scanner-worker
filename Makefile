@@ -3,7 +3,7 @@
 # Steps no-op with a note while the tree holds no Go module or sources.
 
 GO ?= go
-GOLANGCI_LINT_VERSION ?= v2.12.2
+GOLANGCI_LINT_VERSION ?= v2.13.0
 COVERAGE_FLOOR ?= 96.8
 
 .PHONY: ci ci-lint ci-test ci-race help

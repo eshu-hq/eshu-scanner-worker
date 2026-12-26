@@ -1,6 +1,6 @@
 # Org lint set for eshu-scanner-worker (epic #1, child #3).
 #
-# Pinned to golangci-lint v2.12.2, the same version Eshu uses
+# Pinned to golangci-lint v2.13.0, the same version Eshu uses
 # (see .github/workflows/ci.yml GOLANGCI_LINT_VERSION).
 #
 # Enabled set: govet, staticcheck, ineffassign, unused, errcheck;
@@ -23,7 +23,13 @@ linters:
     - unused
     - errcheck
 
+# NB: no `default:` key under formatters: the v2.13.0 config schema
+# rejects it, and `enable` alone already selects exactly this set
+# (`golangci-lint formatters` shows only gofumpt enabled).
 formatters:
-  default: none
   enable:
     - gofumpt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
