@@ -23,7 +23,7 @@
 # exit path.
 #
 # Usage: bash scripts/scanner-worker-seed-matrix.sh
-# Needs: go, rg (ripgrep), golangci-lint v2.12.2 in GOPATH/bin.
+# Needs: go, rg (ripgrep), golangci-lint v2.13.0 in GOPATH/bin.
 # Must leave the tree exactly as found: every seed is removed after its check.
 set -euo pipefail
 

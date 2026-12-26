@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/eshu-hq/eshu-scanner-worker/go/internal/packageidentity"
+	"github.com/eshu-hq/eshu-sdk/factschema/packageidentity"
 )
 
 const lockfileExactVersionReason = "lockfile_exact_version"

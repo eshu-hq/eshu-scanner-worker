@@ -14,9 +14,9 @@ import (
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker"
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/facts"
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/facts/supply/chain"
-	"github.com/eshu-hq/eshu-scanner-worker/go/internal/packageidentity"
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/scope"
 	"github.com/eshu-hq/eshu-sdk/factschema"
+	"github.com/eshu-hq/eshu-sdk/factschema/packageidentity"
 	sbomv1 "github.com/eshu-hq/eshu-sdk/factschema/sbom/v1"
 )
 

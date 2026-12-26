@@ -9,9 +9,10 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker"
-	"github.com/eshu-hq/eshu-scanner-worker/go/internal/packageidentity"
+	"github.com/eshu-hq/eshu-sdk/factschema/packageidentity"
 )
 
 type fixedInventory struct {
@@ -58,6 +59,42 @@ func TestAnalyzerSourceAndClockEdges(t *testing.T) {
 	if err != nil || result.Output.Facts[0].ObservedAt.IsZero() {
 		t.Fatalf("Analyze(nil clock) = %v, want stamped facts", err)
 	}
+}
+
+// TestAnalyzerFallsBackToWallClock proves an analyzer without a clock and a
+// claim without an observation time still stamps facts with the wall clock
+// instead of emitting zero-time evidence.
+func TestAnalyzerFallsBackToWallClock(t *testing.T) {
+	t.Parallel()
+
+	input := testClaimInput(t)
+	input.ObservedAt = time.Time{}
+	before := time.Now().UTC()
+	result, err := Analyzer{Source: fixedInventory{inventory: Inventory{Components: npmComponents(1)}}}.Analyze(context.Background(), input)
+	if err != nil {
+		t.Fatalf("Analyze() error = %v, want nil", err)
+	}
+	stamped := result.Output.Facts[0].ObservedAt
+	if stamped.IsZero() || stamped.Before(before.Add(-time.Minute)) || stamped.After(time.Now().UTC().Add(time.Minute)) {
+		t.Fatalf("ObservedAt = %v, want near the wall clock", stamped)
+	}
+}
+
+// TestAnalyzerDuplicateIdentityTripsLoopCeiling proves a repeated canonical
+// identity trips the component-loop ceiling: the first copy emits, the
+// duplicate collapses into a warning row, and the bound still fails terminal
+// before emitting above max_facts.
+func TestAnalyzerDuplicateIdentityTripsLoopCeiling(t *testing.T) {
+	t.Parallel()
+
+	twin := Component{PURL: "pkg:npm/dup@1.0.0", Name: "dup", Version: "1.0.0", Ecosystem: "npm"}
+	input := testClaimInput(t)
+	input.Limits.MaxFacts = 2
+	_, err := Analyzer{Source: fixedInventory{inventory: Inventory{
+		SubjectDigest: "sha256:" + strings.Repeat("a", 64),
+		Components:    []Component{twin, twin},
+	}}, Now: testClock}.Analyze(context.Background(), input)
+	assertSBOMFailure(t, err, scannerworker.FailureClassFactLimitExceeded)
 }
 
 // TestAnalyzerFactCeilings proves the precheck, the component-loop bound,

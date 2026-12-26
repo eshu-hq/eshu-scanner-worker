@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/eshu-hq/eshu-scanner-worker/go/internal/packageidentity"
+	"github.com/eshu-hq/eshu-sdk/factschema/packageidentity"
 )
 
 type pipfileLockFile struct {

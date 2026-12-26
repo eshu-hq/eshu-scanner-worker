@@ -91,6 +91,70 @@ func TestAnalyzerNeverEmitsAboveAnyCeiling(t *testing.T) {
 	}
 }
 
+// TestCargoLockSkipsKeylessLines proves a line without a key inside a
+// package section is skipped while the surrounding package still parses.
+func TestCargoLockSkipsKeylessLines(t *testing.T) {
+	t.Parallel()
+
+	components := parseCargoLockComponents("Cargo.lock", []byte(strings.Join([]string{
+		"[[package]]", `name = "serde"`, `version = "1.0.0"`, `source = "registry+https://github.com/rust-lang/crates.io-index"`,
+		"not a key value line",
+	}, "\n")))
+	if got := componentByName(t, components, "serde"); got.Version != "1.0.0" {
+		t.Fatalf("serde component = %+v, want version 1.0.0", got)
+	}
+}
+
+// TestNPMLegacyNumericDependencyFailsClosed proves a non-object legacy
+// dependency value surfaces a malformed-lockfile warning instead of a
+// partial inventory.
+func TestNPMLegacyNumericDependencyFailsClosed(t *testing.T) {
+	t.Parallel()
+
+	components, warnings := parseNPMLockComponents("package-lock.json", []byte(`{"dependencies":{"left-pad":42}}`))
+	if len(components) != 0 {
+		t.Fatalf("components = %+v, want none", components)
+	}
+	if len(warnings) != 1 || warnings[0].Reason != WarningReasonLockfileMalformed {
+		t.Fatalf("warnings = %+v, want one lockfile_malformed warning", warnings)
+	}
+}
+
+// TestGemfileLockSkipsDependencyWithoutRegistrySpec proves a DEPENDENCIES
+// entry with no GEM spec never becomes a component.
+func TestGemfileLockSkipsDependencyWithoutRegistrySpec(t *testing.T) {
+	t.Parallel()
+
+	components := parseGemfileLockComponents("Gemfile.lock", []byte("GEM\n  remote: https://rubygems.org/\n  specs:\n\nDEPENDENCIES\n  orphan\n"))
+	if len(components) != 0 {
+		t.Fatalf("components = %+v, want none", components)
+	}
+}
+
+// TestGemfileLockCycleTerminates proves cyclic GEM dependencies terminate
+// the chain walk and keep every registry-backed spec.
+func TestGemfileLockCycleTerminates(t *testing.T) {
+	t.Parallel()
+
+	components := parseGemfileLockComponents("Gemfile.lock", []byte(strings.Join([]string{
+		"GEM",
+		"  remote: https://rubygems.org/",
+		"  specs:",
+		"    alpha (1.0.0)",
+		"      beta",
+		"    beta (2.0.0)",
+		"      alpha",
+		"",
+		"DEPENDENCIES",
+		"  alpha",
+	}, "\n")))
+	if len(components) != 2 {
+		t.Fatalf("components = %+v, want alpha and beta", components)
+	}
+	componentByName(t, components, "alpha")
+	componentByName(t, components, "beta")
+}
+
 // TestWarningAndAnchorHelpers proves a warning without a summary falls back
 // to its reason, unknown subject reasons summarize as themselves, and
 // anchors are deduplicated.
