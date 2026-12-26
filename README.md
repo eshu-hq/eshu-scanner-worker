@@ -1,10 +1,8 @@
 # eshu-scanner-worker
 
-Status: pre-release. Three scanners (image, SBOM, and OS package)
-were moved here from Eshu core and run under core today. A fourth,
-Go reachability, is new here: it is implemented in this repo
-(including the `govulncheck` call-reachability stage), but Eshu
-core does not admit it yet, so core does not hand it work today.
+All four scanner programs — image, SBOM, OS package, and Go
+call-reachability (`govulncheck`) — are admitted and wired by Eshu core
+and deployed via [`eshu-deploy`](https://github.com/eshu-hq/eshu-deploy).
 
 Let's get this out of the way first: this repo is not a service.
 There's no daemon, nothing listens on a port, and nothing polls for
@@ -27,12 +25,12 @@ sends the result to core. Nothing here stays running between jobs.
 
 ```mermaid
 flowchart LR
-    PROV["External Providers<br/>(GitHub, GitLab, AWS, GCP,<br/>Jira, PagerDuty, Bitbucket)"] -->|"signed webhooks"| WH["eshu-webhook<br/>(pre-release HTTP service)<br/>verifies & normalizes triggers"]
+    PROV["External Providers<br/>(GitHub, GitLab, AWS, GCP,<br/>Jira, PagerDuty, Bitbucket)"] -->|"signed webhooks"| WH["eshu-webhook<br/>(HTTP service)<br/>verifies & normalizes triggers"]
     WH -->|"POST /api/v1/webhook/intake/*"| CORE["Eshu core<br/>(intake API, reducer,<br/>graph & built-in host)"]
-    WF["eshu-workflow<br/>(pre-release: coordinator + claim-plane)<br/>plans runs & leases work claims"] -->|"leased claims"| EH["eshu-extension-host<br/>(pre-release standalone host)<br/>runs single-call collector-sdk/v1alpha1"]
+    WF["eshu-workflow<br/>(coordinator + claim-plane)<br/>plans runs & leases work claims"] -->|"leased claims"| EH["eshu-extension-host<br/>(standalone host)<br/>runs single-call collector-sdk/v1alpha1"]
     EH -->|"commit results & complete claim"| WF
     WF -.->|"claim & run coordination"| CORE
-    CORE -->|"paginated collector-sdk/v1alpha3<br/>(via core extension host)"| SW["eshu-scanner-worker<br/>(pre-release CLI binaries)<br/>4 short-lived scanner programs"]
+    CORE -->|"paginated collector-sdk/v1alpha3<br/>(via core extension host)"| SW["eshu-scanner-worker<br/>(CLI binaries)<br/>4 short-lived scanner programs"]
     SW -->|"stdout result pages"| CORE
     ING["eshu-ingester<br/>(experimental scaffold)<br/>in-memory batcher prototype"] -.->|"planned intake step,<br/>not wired in production"| CORE
 ```
@@ -116,7 +114,7 @@ unpacking.
   `v1alpha3` scanner binaries; core's built-in host does.
 - [eshu-deploy](https://github.com/eshu-hq/eshu-deploy): Helm charts and
   Compose files for running the stack.
-- [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md) and the 31-repo
+- [Collector and Reducer Readiness](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/collector-reducer-readiness.md) and the
   [Repository Map](https://github.com/eshu-hq/eshu/blob/main/REPOSITORIES.md).
 
 ## Development

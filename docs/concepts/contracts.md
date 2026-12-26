@@ -57,7 +57,7 @@ time, not the file-read time.
 It differs in three ways. First, it takes its target and a
 short-lived GitHub installation token from the host
 (`host_derived_target`, `host_github_app_token`), not from
-saved settings, and core doesn't admit it yet. Second, it fetches one
+saved settings. Second, it fetches one
 commit, reads `go.mod` files, then runs the seeded
 `govulncheck` per module; the token goes only to
 `github.com` unless `allowed_clone_hosts` names other hosts.
