@@ -19,8 +19,12 @@ unchanged; govulncheck itself prints indented JSON.
 
 ## From eshu-hq/eshu-scanner-worker#48
 
-Recorded with the toolchain and scanner seeded from the built image, in the exact child
-environment: Go `go1.26.10`, `govulncheck@v1.9.0`, the same DB timestamp.
+Historical fixture provenance from PR #48, recorded with the toolchain and scanner seeded
+from that build's image in the exact child environment: Go `go1.26.10`,
+`govulncheck@v1.9.0`, DB `https://vuln.go.dev` last modified `2026-11-02T22:01:43Z`.
+The current build pins Go `1.26.12` and `govulncheck@v1.11.0` in `go.mod` and
+`Dockerfile`; these recorded fixtures remain on their original `go1.26.10` / `v1.9.0`
+capture.
 
 | File | Command | Notes |
 | --- | --- | --- |
