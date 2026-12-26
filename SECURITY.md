@@ -11,10 +11,11 @@ are consumed by digest, so a fix ships as a new publish from `main` (or a
 | Latest publish from `main` or the latest `v*` tag | Yes |
 | Older digests | No |
 
-Before the first release tag the module is pre-release and is
-not yet the version Eshu core runs by default: report issues
-against `main` and name the commit SHA (Refs
-`eshu-hq/eshu#8878`).
+All four scanner images are admitted and digest-pinned by Eshu core
+(`go/internal/collector/scannercomponent/manifest.go`, anchored at
+`Scanner-Publish-SHA: b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0`
+for Go reachability) and referenced by digest in `eshu-deploy`. Report issues
+against the affected published image digest or `main` commit SHA.
 
 ## Reporting a Vulnerability
 
@@ -199,9 +200,6 @@ and a tag run builds a different digest for the same commit because its
 `SCANNER_VERSION` is the tag. Set `Scanner-Publish-SHA` to that main commit
 and `Scanner-Publish-Repo` to `eshu-hq/eshu-scanner-worker`. The job summary
 of each run says which case it is.
-
-Until the re-pin lands, eshu core admits only the images built from eshu
-commit `a371d1e21f`.
 
 ## Disclosure Guidelines
 

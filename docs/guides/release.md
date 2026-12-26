@@ -15,8 +15,9 @@ effect when core re-pins it (see [SECURITY.md](../../SECURITY.md)).
 So "we shipped a fix" and "the fix is live" are two
 different moments. Check the pin before you celebrate.
 
-Current port state is summarized in the
-[top-level README](../../README.md): the image, SBOM, and OS
-package scanners run under core today, and go-reachability is
-implemented here but not yet admitted by core. Run `make ci`
-before you tag; see [contributing](../contributing/README.md).
+Current status is summarized in the
+[top-level README](../../README.md): all four scanners (image,
+SBOM, OS package, and Go call-reachability) are admitted and
+wired by Eshu core and deployed via `eshu-deploy`.
+Run `make ci` before you tag; see
+[contributing](../contributing/README.md).

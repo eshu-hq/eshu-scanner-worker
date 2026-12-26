@@ -6,9 +6,9 @@ These scanners are short-lived workers in Eshu. Core's
 built-in extension host starts one per job; the scanner reads
 one request, scans one target, writes one result page, and
 exits; the host sends the result to core, which commits the
-facts. Nothing here stays running between jobs. Three
-scanners were moved here from core; go-reachability is new
-here and core doesn't admit it yet.
+facts. Nothing here stays running between jobs. All four
+scanners — image, SBOM, OS package, and Go call-reachability —
+are admitted and wired by Eshu core and deployed via `eshu-deploy`.
 
 ## Protocol boundary
 

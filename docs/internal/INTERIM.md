@@ -78,11 +78,14 @@ Component lane, first slice (os_package_extraction):
   `ci-complete`, no force-push or deletion). Every publish, including each
   main push, waits for the environment approval before its digests exist.
   Re-pin eshu core only from an approved main-push run (`sha-<commit>` tag),
-  never a tag run (SECURITY.md, "Version Pairs"). The first publish and the
-  eshu re-pin have not happened. Owed before the first publish: the
-  `ghcr.io/eshu-hq/scanner-{image,sbom,osruntime}` packages are linked to
-  eshu-hq/eshu today, so this repository needs write access to them (package
-  settings, "Manage Actions access") or its push fails.
+  never a tag run (SECURITY.md, "Version Pairs"). Update: the initial
+  satellite publish and core re-pin landed in `eshu-hq/eshu`
+  (`go/internal/collector/scannercomponent/manifest.go`,
+  `Scanner-Publish-SHA: b18339cc438e39d6f387f724f94f6896070fadbd`, plus
+  `v0.1.0` digest `sha256:8e4059a2acbd020a761862a8196e25567b7119bb97ef42a228432c59f5e39284`
+  for `scanner-go-reachability`, mirrored in `eshu-deploy`
+  `compose/fragments/docker-compose.scanner-go-reachability.yaml` and
+  `helm/eshu/ci/scanner-activations.values.yaml`).
 - Go reachability, stage A (#47, part of eshu-hq/eshu#10002): new work, not a
   port, so it has no core parity golden. `scannerworker/goreachability` fetches
   the claimed commit, reads each `go.mod`, and emits
@@ -95,10 +98,12 @@ Component lane, first slice (os_package_extraction):
   activation sets `allowed_clone_hosts`. Stage A writes no worktree: it reads each
   `go.mod` from the object store after holding the whole tree to the budgets. The
   chart's `tmp` volume still needs a `sizeLimit` above the 2 GiB input budget, 8 GiB
-  by ruling, as the last line of defense. Core admission is owed by eshu#10002 child C2, which
-  must plan `go-reachability://repository:r_<8 hex>` scopes, deliver that key,
-  select a token installation for derived scopes, pin the image digest, and
-  reproduce `testdata/manifests/go_reachability.manifest.yaml`. The
+  by ruling, as the last line of defense. Core admission landed in `eshu-hq/eshu`
+  (`go/internal/collector/scannercomponent/manifest.go` and
+  `go/internal/coordinator/reachability/planner.go`, pinning `v0.1.0` digest
+  `sha256:8e4059a2acbd020a761862a8196e25567b7119bb97ef42a228432c59f5e39284`); a
+  future main-push publish will re-anchor all four pins together under a single
+  `sha-<publish-sha>` tag. The
   binary runs in the Eshu worker container after the seed copy, so it uses that
   image's git.
 - Go reachability, stage B (#48): `goreachability.ScanStage` runs the seeded
@@ -177,6 +182,9 @@ Core-import replacements:
 | --- | --- | --- |
 | `go/cmd/scanner-worker/` + the `scannerworker` claim loop | `internal/app`, `runtime.OpenPostgres`, postgres claim + ingest stores, `workflow`, `telemetry` | eshu-hq/eshu#8877 + eshu-hq/eshu#9376 |
 
-Still NOT_CHECKED: the first satellite publish, the eshu re-pin to its
-digests, production cutover, and rollback rehearsal. The standalone
-`scanner-worker` claim loop stays core-side (last table row).
+Historical note: the initial satellite publish, core admission of all four
+scanners (including Go reachability), and digest pinning in `eshu-hq/eshu`
+`go/internal/collector/scannercomponent/manifest.go` (`Scanner-Publish-SHA:
+b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0` Go reachability pin)
+have landed. The standalone `scanner-worker` claim loop stays core-side (last
+table row).
