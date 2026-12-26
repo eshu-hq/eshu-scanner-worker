@@ -1,8 +1,13 @@
 # eshu-scanner-worker
 
 All four scanner programs — image, SBOM, OS package, and Go
-call-reachability (`govulncheck`) — are admitted and wired by Eshu core
-and deployed via [`eshu-deploy`](https://github.com/eshu-hq/eshu-deploy).
+call-reachability (`govulncheck`) — are admitted and digest-pinned by Eshu core
+(`go/internal/collector/scannercomponent/manifest.go`, anchored at
+`Scanner-Publish-SHA: b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0`
+for Go reachability) and wired in
+[`eshu-deploy`](https://github.com/eshu-hq/eshu-deploy)
+(`compose/fragments/docker-compose.scanner-go-reachability.yaml`,
+`helm/eshu/ci/scanner-activations.values.yaml`).
 
 Let's get this out of the way first: this repo is not a service.
 There's no daemon, nothing listens on a port, and nothing polls for

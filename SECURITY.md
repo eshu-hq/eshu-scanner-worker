@@ -11,9 +11,11 @@ are consumed by digest, so a fix ships as a new publish from `main` (or a
 | Latest publish from `main` or the latest `v*` tag | Yes |
 | Older digests | No |
 
-All four scanner images are admitted by Eshu core and deployed by
-digest through `eshu-deploy`. Report issues against the
-affected published image digest or `main` commit SHA.
+All four scanner images are admitted and digest-pinned by Eshu core
+(`go/internal/collector/scannercomponent/manifest.go`, anchored at
+`Scanner-Publish-SHA: b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0`
+for Go reachability) and referenced by digest in `eshu-deploy`. Report issues
+against the affected published image digest or `main` commit SHA.
 
 ## Reporting a Vulnerability
 
