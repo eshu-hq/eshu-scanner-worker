@@ -68,7 +68,7 @@ Warnings are `scanner_worker.warning` facts with `analyzer: go_reachability`, th
 in `reason`, and `warning_class` always `scanner_worker_warning`. `relative_path` is the
 go.mod file path, byte-equal to that file's evidence rows, and is absent for a
 whole-repository warning. The stable key is `(analyzer, repository_id, relative_path,
-reason)`. factschema `v0.1.0-rc.17` types `repository_id` and `relative_path`. One edge is not
+reason)`. factschema `v0.1.0` (since `v0.1.0-rc.17`) types `repository_id` and `relative_path`. One edge is not
 byte-equal: a valid path holding `%` whose `go.mod` declares invalid text gets an escaped
 `go_mod_invalid_path` warning path, so it does not join its evidence rows. That module then
 has no reachability evidence, and never reads `not_called`.
@@ -146,12 +146,17 @@ Real output that shaped the code, recorded in
   same holds for a module imported only from a cgo-excluded file: no finding, no fact,
   missing evidence — so a fold with no `not_called` pair runs no cgo probe and earns no
   warning.
-- govulncheck v1.9.0 emits `SBOM` messages, and osv bodies are 99% of the stream.
+- govulncheck (`v1.9.0` and later; `v1.11.0` is pinned in `go.mod`) emits `SBOM` messages, and osv bodies are 99% of the stream.
 
 ## Measured budgets
 
+The current build pins Go `1.26.12` (`go.mod`, `Dockerfile`) and `govulncheck@v1.11.0`
+(`go.mod`, `GovulncheckVersion`). The tables below record the historical baseline measured
+on an earlier local image build before those bumps and have not been re-measured on
+`go1.26.12` / `govulncheck@v1.11.0`.
+
 Host: linux/arm64, sharing load with other work, so walls are upper bounds. Toolchain
-and scanner seeded from a local image build: Go `go1.26.10`, `govulncheck@v1.9.0`, DB
+and scanner seeded from that local image build: Go `go1.26.10`, `govulncheck@v1.9.0`, DB
 `2026-11-02T22:01:43Z`. Exact child environment. Each repository ran cold (empty caches)
 then warm. Peak RSS is `/usr/bin/time -v`, per module. Cache is `GOMODCACHE` plus
 `GOCACHE` after the cold run.
@@ -183,11 +188,12 @@ What this decided, against the ruling's threshold of 10 minutes and 4 GiB:
 - **The cache limit held.** The largest single repository left 2.12 GB against the 4 GiB
   prune threshold, but a pod scanning several large repositories will prune often.
 - `toolchain_unsupported` is expected on recent repositories: every module of etcd at HEAD
-  and golang/tools' `gopls` need Go 1.27, above the pinned `go1.26.10`. This is the largest
-  source of missing evidence in this sample, and it ends when the pin moves.
+  and golang/tools' `gopls` need Go 1.27, above the measured `go1.26.10` baseline (and still
+  above the current `go1.26.12` pin in `go.mod` and `Dockerfile`). This is the largest
+  source of missing evidence in this sample, and it ends when the pin moves to Go 1.27+.
 
 The cgo probe over the same repositories (2026-11-05, this host under shared load, the
-pinned `go1.26.10`, warm module cache, `go list -e -deps` under the scan environment;
+`go1.26.10` toolchain active at measurement time, warm module cache, `go list -e -deps` under the scan environment;
 `-mod=readonly`, so measuring a live checkout could not rewrite its go.mod). Only a
 module whose fold produced a `not_called` pair, or whose scan failed with a plain
 `analysis_failed`, ever pays it — these totals are the pay-for-every-module upper
