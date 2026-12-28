@@ -78,16 +78,40 @@ go run ./go/cmd/scanner-component-osruntime --version   # probe only
 go run ./go/cmd/scanner-component-osruntime < request.json > result.json
 ```
 
-Minimal `request.json` shape (`collector-sdk/v1alpha3`):
+Minimal `request.json` shape (`collector-sdk/v1alpha3`) for
+`scanner-component-osruntime` (set `rootfs_path` to a local unpacked rootfs
+directory):
 
 ```json
 {
   "protocol_version": "collector-sdk/v1alpha3",
-  "claim": { "component_id": "os_runtime", "collector_kind": "scanner_worker", "source_system": "scanner_worker", "attempt": 1 },
-  "contract": { "protocol_version": "collector-sdk/v1alpha3" },
+  "claim": {
+    "component_id": "eshu.scanner.osruntime",
+    "instance_id": "local",
+    "collector_kind": "scanner_worker",
+    "source_system": "scanner_worker",
+    "scope": {
+      "id": "image://registry.example/app@sha256:deadbeef",
+      "kind": "image"
+    },
+    "source_run_id": "run-1",
+    "generation_id": "gen-1",
+    "work_item_id": "work-1",
+    "fencing_token": "1",
+    "attempt": 1,
+    "deadline": "2030-01-01T00:00:00Z",
+    "config_handle": "cfg-local"
+  },
   "config": {
-    "acceptance_unit_id": "local-unit",
-    "targets": []
+    "acceptance_unit_id": "image:sha256:deadbeef",
+    "targets": [
+      {
+        "scope_id": "image://registry.example/app@sha256:deadbeef",
+        "rootfs_path": "/path/to/unpacked/rootfs",
+        "source_uri": "oci://registry.example/app@sha256:deadbeef",
+        "source_record_id": "sha256:deadbeef"
+      }
+    ]
   }
 }
 ```
