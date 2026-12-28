@@ -230,7 +230,7 @@ func classifySourceError(err error) error {
 
 func (a Analyzer) buildFacts(input scannerworker.ClaimInput, inventory Inventory) ([]facts.Envelope, int, int, error) {
 	observedAt := a.observedAt(input)
-	// Satellite source identity resolves once per claim (#9407): every
+	// Satellite source identity resolves once per claim: every
 	// emitted fact shares the sanitized claim-scope URI. A scope that
 	// sanitizes to nothing cannot produce admissible facts, so the claim
 	// dead-letters terminally instead of emitting uri-less envelopes.

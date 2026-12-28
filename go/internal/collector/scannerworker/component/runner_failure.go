@@ -19,7 +19,7 @@ import (
 // retryable failure status with a zero delay, so the runner must request
 // one; the host applies max(poll-interval, this) per attempt while the
 // claim's attempt budget lasts, and clamps the request to one hour, so a
-// minute paces transient source outages without retry-storming (#9591).
+// minute paces transient source outages without retry-storming.
 const defaultRetryAfterSeconds = 60
 
 // failureClass maps an analysis error to a bounded failure class for the
@@ -48,7 +48,7 @@ func failureState(err error) sdkcollector.ResultState {
 // retryAfterSecondsFor names the delay a failure status asks the host for: a
 // retryable analyzer failure may carry its class's delay (the go_reachability
 // scan classes do); a retryable failure with none gets the default, because
-// the SDK rejects a retryable failure status with a zero delay (#9591). A
+// the SDK rejects a retryable failure status with a zero delay. A
 // terminal failure carries no delay.
 func retryAfterSecondsFor(err error) int {
 	if failureState(err) != sdkcollector.ResultRetryable {

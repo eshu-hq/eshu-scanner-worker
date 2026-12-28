@@ -39,7 +39,7 @@ const seedImageRepoPrefix = imageRepositoryPrefix
 // `--flag=value`).
 //
 // Seed validates the --image-ref SHAPE only: a binary cannot carry its own
-// image digest (fixed-point impossibility, #8878), so this module compiles no
+// image digest (fixed-point impossibility), so this module compiles no
 // pin. Equality with eshu core's pins is enforced later, at admission, by
 // core scannercomponent.VerifySeededArtifact before any claim or execution.
 //

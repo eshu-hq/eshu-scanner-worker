@@ -12,7 +12,7 @@
 // vulnerability.go_module_evidence fact per require with its replace applied. Stage
 // A writes no worktree, so no filter, symlink, or hostile path reaches the disk.
 //
-// Stage B (eshu-hq/eshu-scanner-worker#48, ScanStage behind the Stage seam) runs
+// Stage B (ScanStage behind the Stage seam) runs
 // the seeded govulncheck as a child per module, parses its stream on the upstream
 // schema, folds every finding of one (advisory, module) pair to one answer, and
 // emits one vulnerability.go_call_reachability fact. A module that does not finish

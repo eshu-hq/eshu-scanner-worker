@@ -98,7 +98,7 @@ func validateSourceFact(input ClaimInput, fact facts.Envelope) error {
 		return fmt.Errorf("source_ref.source_system must be normalized")
 	}
 	// Source identity is either analyzer-owned (source_system equals the
-	// envelope collector kind) or claim-plane-owned (#9407: os_package
+	// envelope collector kind) or claim-plane-owned (: os_package
 	// envelopes keep the analyzer collector kind for durable provenance but
 	// carry the planner-owned scanner_worker claim identity the SDK
 	// satellite contract admits).

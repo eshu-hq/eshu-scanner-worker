@@ -11,5 +11,5 @@
 // store, carries no GitHub App key, and needs a git binary on PATH in the process
 // that runs it; the Go toolchain and govulncheck sit in the toolchain directory the
 // seed step writes beside it. Structured log lines go to stderr; stdout carries the
-// result document alone. Refs eshu-hq/eshu-scanner-worker#47 and #48.
+// result document alone.
 package main

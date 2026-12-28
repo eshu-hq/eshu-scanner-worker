@@ -67,7 +67,7 @@ func DefaultResourceLimits(analyzer AnalyzerKind) (ResourceLimits, error) {
 // TargetScopeForComponent derives the privacy-safe scanner target from
 // claim-carried identity, for stdio
 // components that receive an SDK claim over the v1alpha3 contract (Refs
-// #8878). The locator hash is recomputed deterministically from the scope
+// ). The locator hash is recomputed deterministically from the scope
 // ID — never invented, never carried — so component output bears the
 // identical provenance the in-tree worker commits. The host owns the claim;
 // this derives target identity only.

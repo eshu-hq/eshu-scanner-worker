@@ -9,5 +9,5 @@
 // store, and no network: the host validated the claim, the activation, and
 // the producer grants before launch, and the binary emits source facts only.
 // Structured log lines go to stderr; stdout carries the result document
-// alone. Refs #8878.
+// alone.
 package main

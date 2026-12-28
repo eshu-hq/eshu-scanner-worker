@@ -20,7 +20,7 @@ import (
 	sbomv1 "github.com/eshu-hq/eshu-sdk/factschema/sbom/v1"
 )
 
-// scopeSourceURI resolves the satellite source identity for one claim (#9407).
+// scopeSourceURI resolves the satellite source identity for one claim.
 // The SBOM inventory carries no URI and the claim target carries only a
 // privacy-safe locator hash, so the sanitized claim scope — the only
 // URI-shaped, non-local identity in the claim path — is projected. Scopes are

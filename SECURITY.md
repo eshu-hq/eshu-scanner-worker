@@ -184,7 +184,7 @@ these binaries today.
 | wire protocol `collector-sdk/v1alpha3` | eshu core extension host v1alpha3 pagination | `component.protocolVersion` (from eshu-sdk) |
 | `github.com/eshu-hq/eshu-sdk/collector` `v0.3.0` | eshu core `go/go.mod` `v0.3.0` | `go.mod` |
 | `github.com/eshu-hq/eshu-sdk/factschema` `v0.2.0` | eshu core `go/go.mod` `v0.2.0` | `go.mod` |
-| image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR (`eshu-hq/eshu#8878`) |
+| image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR |
 
 Note on the SDK rows: `go.mod` in this repository (`collector v0.3.0`,
 `factschema v0.2.0`) and `go/go.mod` in eshu core are the source of truth when pins

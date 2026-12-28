@@ -179,8 +179,7 @@ What this decided, against the ruling's threshold of 10 minutes and 4 GiB:
 
 - **Memory did not hold.** eshu-hq/eshu's `go` module peaked at 10.3 GiB, the highest of
   any run here, and that run stopped at type checking, so a large module that passes could
-  go higher. The analyzer row rises to 12 GiB, and eshu-hq/eshu-deploy#40 carries the pod
-  limit, so a live run needs a node with that headroom. Below it the kernel kills the scan,
+  go higher. The analyzer row rises to 12 GiB (configured in `eshu-deploy`), so a live run needs a node with that headroom. Below it the kernel kills the scan,
   which costs one module as `analysis_failed` if it picks the child. Every other repository
   here stayed under 1.4 GiB.
 - **Wall time held.** No claim passed 166 s and no module passed 135 s against the 10
