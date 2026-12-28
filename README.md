@@ -1,19 +1,17 @@
 # eshu-scanner-worker
 
-All four scanner programs — image, SBOM, OS package, and Go
-call-reachability (`govulncheck`) — are admitted and digest-pinned by Eshu core
-(`go/internal/collector/scannercomponent/manifest.go`, anchored at
-`Scanner-Publish-SHA: b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0`
-for Go reachability) and wired in
+`eshu-scanner-worker` builds four short-lived stdio scanner binaries for
+[Eshu](https://github.com/eshu-hq/eshu): container **image**, **SBOM**, **OS
+package**, and **Go call-reachability (`govulncheck`)** analysis. There is no
+daemon, nothing listens on a port, and nothing polls for work. Eshu's host
+starts one binary per job, writes one JSON request to standard input, reads
+one JSON result page from standard output, and the process exits.
+
+All four binaries are admitted and digest-pinned by Eshu core
+(`go/internal/collector/scannercomponent/manifest.go`) and wired in
 [`eshu-deploy`](https://github.com/eshu-hq/eshu-deploy)
 (`compose/fragments/docker-compose.scanner-go-reachability.yaml`,
 `helm/eshu/ci/scanner-activations.values.yaml`).
-
-Let's get this out of the way first: this repo is not a service.
-There's no daemon, nothing listens on a port, and nothing polls for
-work. It's four short-lived scanner programs. Eshu's host starts one
-per job, it reads one JSON request from standard input, scans one
-target, writes one JSON result page to standard output, and exits.
 
 ```mermaid
 flowchart LR
@@ -26,7 +24,7 @@ In words: the host starts one scanner per job and feeds it one
 request. The scanner writes one result page and exits. The host
 sends the result to core. Nothing here stays running between jobs.
 
-## How the five platform services fit together
+## How the platform services fit together
 
 ```mermaid
 flowchart LR
@@ -37,7 +35,6 @@ flowchart LR
     WF -.->|"claim & run coordination"| CORE
     CORE -->|"paginated collector-sdk/v1alpha3<br/>(via core extension host)"| SW["eshu-scanner-worker<br/>(CLI binaries)<br/>4 short-lived scanner programs"]
     SW -->|"stdout result pages"| CORE
-    ING["eshu-ingester<br/>(experimental scaffold)<br/>in-memory batcher prototype"] -.->|"planned intake step,<br/>not wired in production"| CORE
 ```
 
 ## Which protocol these binaries speak
@@ -48,12 +45,9 @@ The four programs in this repo speak **paginated
 reads one result page, and re-invokes with a cursor while more
 pages remain.
 
-The standalone `eshu-extension-host` is a different host: it
-currently speaks **single-call `collector-sdk/v1alpha1`** and
-rejects `v1alpha3` payloads. So `eshu-scanner-worker` binaries are
-**not** run under the standalone `eshu-extension-host` today.
-Ignore any cross-link that suggests otherwise; use core's
-built-in host for these four programs.
+The standalone `eshu-extension-host` speaks **single-call
+`collector-sdk/v1alpha1`** and rejects `v1alpha3` payloads. Run these
+four binaries through Eshu core's built-in extension host.
 
 ## When you'd use it, and when you wouldn't
 
@@ -83,6 +77,24 @@ The same shape works locally:
 go run ./go/cmd/scanner-component-osruntime --version   # probe only
 go run ./go/cmd/scanner-component-osruntime < request.json > result.json
 ```
+
+Minimal `request.json` shape (`collector-sdk/v1alpha3`):
+
+```json
+{
+  "protocol_version": "collector-sdk/v1alpha3",
+  "claim": { "component_id": "os_runtime", "collector_kind": "scanner_worker", "source_system": "scanner_worker", "attempt": 1 },
+  "contract": { "protocol_version": "collector-sdk/v1alpha3" },
+  "config": {
+    "acceptance_unit_id": "local-unit",
+    "targets": []
+  }
+}
+```
+
+See [docs/reference/configuration.md](docs/reference/configuration.md) and the
+component tests under `go/internal/collector/scannerworker/component/` for full
+per-scanner target shapes.
 
 ## Documentation
 

@@ -36,7 +36,7 @@ const (
 	SBOMWarningFactKind = factschema.FactKindSBOMWarning
 
 	// SBOMAttestationSchemaVersionV1 is the SBOM/attestation fact schema
-	// version (1.1.0 since eshu #5456).
+	// version (1.1.0).
 	SBOMAttestationSchemaVersionV1 = "1.1.0"
 
 	// VulnerabilityOSPackageFactKind identifies one installed OS package

@@ -79,7 +79,7 @@ func (a *Analyzer) Analyze(
 	input scannerworker.ClaimInput,
 ) (scannerworker.AnalyzerResult, error) {
 	// Every fact of one claim carries the claim observation time; there is no
-	// wall-clock fallback (eshu-hq/eshu-scanner-worker#33). Reject a missing
+	// wall-clock fallback. Reject a missing
 	// time before any read.
 	if input.ObservedAt.IsZero() {
 		return scannerworker.AnalyzerResult{}, scannerworker.NewTerminalAnalyzerFailure(
