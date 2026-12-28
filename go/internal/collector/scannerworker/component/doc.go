@@ -12,8 +12,7 @@
 // that rootfs vulnerability.os_package facts carry the claim observation time
 // instead of the rootfs read time. Every fact of one claim carries the
 // ClaimInput.ObservedAt the first page minted and the page cursor carries, so
-// stateless per-page re-analysis cannot move page boundaries
-//
+// stateless per-page re-analysis cannot move page boundaries.
 //
 // go_reachability is new here rather than
 // ported, so it has no core parity golden. It is the only component that
