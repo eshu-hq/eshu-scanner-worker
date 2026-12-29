@@ -27,8 +27,8 @@ server, and no claim loop in this repository.
   `// SPDX-License-Identifier: MIT` and `// Copyright (c) 2025-2026 eshu-hq`.
   Every non-test Go package keeps a `doc.go`.
 - **Line cap and coverage floor**: no `.go` file may exceed 500 lines. Never
-  lower `COVERAGE_FLOOR` in `Makefile` or `.github/workflows/ci.yml` (keep both
-  in sync).
+  lower `COVERAGE_FLOOR` in `Makefile` or `coverage-floor: 96.8` in
+  `.github/workflows/ci.yml` (keep both in sync).
 
 ## Verification
 

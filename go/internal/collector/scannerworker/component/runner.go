@@ -143,7 +143,7 @@ func (r Runner) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer tel.shutdown()
+	defer tel.shutdown(tracedCtx)
 	runCtx, runSpan := tel.startRunSpan(tracedCtx, req.Continuation != nil)
 	defer runSpan.End()
 
@@ -253,7 +253,7 @@ func (r Runner) Run(ctx context.Context) error {
 		figures:    frame.figures,
 		labels:     labels,
 	}
-	metrics := tel.recordAndCollect(runCtx, runSpan, outcome)
+	metrics := tel.recordAndCollect(runCtx, runSpan, &outcome)
 	wire := sdkcollector.Result{
 		ProtocolVersion: protocolVersion,
 		State:           frame.state,
@@ -406,7 +406,7 @@ func (r Runner) finishTerminal(ctx context.Context, span trace.Span, tel *runTel
 		reason:     reason,
 		duration:   time.Since(callStart),
 	}
-	metrics := tel.recordAndCollect(ctx, span, outcome)
+	metrics := tel.recordAndCollect(ctx, span, &outcome)
 	if err := r.emit(claim, observedAt, sdkcollector.ResultTerminal, nil, []sdkcollector.Status{{
 		Class:        sdkcollector.StatusFailure,
 		FailureClass: class,

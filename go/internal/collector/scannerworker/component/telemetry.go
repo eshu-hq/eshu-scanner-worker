@@ -6,15 +6,17 @@ package component
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"sort"
+	"sync"
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
 	sdkotel "github.com/eshu-hq/eshu-sdk/otel"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/telemetrycontract"
+	"github.com/go-logr/logr"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
@@ -59,7 +61,19 @@ var (
 	scannerDurationBuckets = []float64{
 		0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300,
 	}
+
+	// otelQuietOnce silences OpenTelemetry's default stderr error handler and
+	// internal logr logger so background OTLP export or env parsing issues never
+	// emit plain-text lines onto canonical JSON stderr.
+	otelQuietOnce sync.Once
 )
+
+func silenceOTELGlobals() {
+	otelQuietOnce.Do(func() {
+		otel.SetErrorHandler(otel.ErrorHandlerFunc(func(error) {}))
+		otel.SetLogger(logr.Discard())
+	})
+}
 
 // runTelemetry holds the per-invocation OTEL runtime, bounded metric
 // instruments, and canonical stderr logger created by sdkotel.BootstrapCollector.
@@ -77,18 +91,19 @@ type runTelemetry struct {
 // No claim scope IDs, filesystem paths, URLs, credentials, or raw error text
 // may enter this struct.
 type runOutcome struct {
-	state      sdkcollector.ResultState
-	observedAt time.Time
-	at         time.Time
-	page       int
-	facts      int
-	total      int
-	warnings   int
-	class      string
-	reason     string
-	duration   time.Duration
-	figures    map[string]int64
-	labels     map[string]string
+	state                  sdkcollector.ResultState
+	observedAt             time.Time
+	at                     time.Time
+	page                   int
+	facts                  int
+	total                  int
+	warnings               int
+	class                  string
+	reason                 string
+	duration               time.Duration
+	figures                map[string]int64
+	labels                 map[string]string
+	telemetryCollectFailed bool
 }
 
 func newRunTelemetry(
@@ -99,6 +114,7 @@ func newRunTelemetry(
 	req sdkcollector.Request,
 	spanProcessor sdktrace.SpanProcessor,
 ) (context.Context, *runTelemetry, error) {
+	silenceOTELGlobals()
 	logWriter := stderr
 	if logWriter == nil {
 		logWriter = io.Discard
@@ -112,7 +128,7 @@ func newRunTelemetry(
 		DisableGlobalProviders: true,
 	}, req)
 	if err != nil {
-		return ctx, nil, fmt.Errorf("bootstrap collector telemetry: %w", err)
+		return ctx, nil, errors.New("bootstrap collector telemetry: invalid telemetry configuration")
 	}
 	if spanProcessor != nil {
 		rt.TracerProvider.RegisterSpanProcessor(spanProcessor)
@@ -127,8 +143,8 @@ func newRunTelemetry(
 		metric.WithExplicitBucketBoundaries(scannerDurationBuckets...),
 	)
 	if err := errors.Join(errRuns, errFacts, errWarnings, errDuration); err != nil {
-		_ = rt.Shutdown(context.Background())
-		return ctx, nil, fmt.Errorf("register scanner telemetry instruments: %w", err)
+		_ = rt.Shutdown(context.WithoutCancel(tracedCtx))
+		return ctx, nil, errors.New("bootstrap collector telemetry: register instruments failed")
 	}
 	return tracedCtx, &runTelemetry{
 		rt:          rt,
@@ -169,7 +185,8 @@ func (t *runTelemetry) endAnalyzeSpan(span trace.Span, latencyMS int, err error)
 	span.End()
 }
 
-func (t *runTelemetry) recordAndCollect(ctx context.Context, span trace.Span, outcome runOutcome) *sdkcollector.Telemetry {
+func (t *runTelemetry) recordAndCollect(ctx context.Context, span trace.Span, outcome *runOutcome) *sdkcollector.Telemetry {
+	metricCtx := context.WithoutCancel(ctx)
 	classLabel := outcome.class
 	if classLabel == "" {
 		classLabel = failureClassNone
@@ -181,16 +198,21 @@ func (t *runTelemetry) recordAndCollect(ctx context.Context, span trace.Span, ou
 		attribute.String("state", stateVal),
 	}
 	runAttrs := append(append([]attribute.KeyValue(nil), baseAttrs...), attribute.String("failure_class", classLabel))
-	t.runs.Add(ctx, 1, metric.WithAttributes(runAttrs...))
-	t.duration.Record(ctx, max(outcome.duration.Seconds(), 0), metric.WithAttributes(baseAttrs...))
+	t.runs.Add(metricCtx, 1, metric.WithAttributes(runAttrs...))
+	t.duration.Record(metricCtx, max(outcome.duration.Seconds(), 0), metric.WithAttributes(baseAttrs...))
 	if outcome.facts > 0 {
-		t.facts.Add(ctx, int64(outcome.facts), metric.WithAttributes(baseAttrs...))
+		t.facts.Add(metricCtx, int64(outcome.facts), metric.WithAttributes(baseAttrs...))
 	}
 	if outcome.warnings > 0 {
-		t.warnings.Add(ctx, int64(outcome.warnings), metric.WithAttributes(
+		t.warnings.Add(metricCtx, int64(outcome.warnings), metric.WithAttributes(
 			attribute.String("component", t.componentID),
 			attribute.String("analyzer", string(t.analyzer)),
 		))
+	}
+
+	tel, err := t.rt.CollectTelemetry(metricCtx)
+	if err != nil {
+		outcome.telemetryCollectFailed = true
 	}
 
 	spanAttrs := []attribute.KeyValue{
@@ -205,6 +227,9 @@ func (t *runTelemetry) recordAndCollect(ctx context.Context, span trace.Span, ou
 	if outcome.reason != "" {
 		spanAttrs = append(spanAttrs, attribute.String("eshu.scanner.failure_reason", outcome.reason))
 	}
+	if outcome.telemetryCollectFailed {
+		spanAttrs = append(spanAttrs, attribute.Bool("eshu.scanner.telemetry_collect_failed", true))
+	}
 	span.SetAttributes(spanAttrs...)
 	if outcome.state == sdkcollector.ResultTerminal || outcome.state == sdkcollector.ResultRetryable {
 		span.SetStatus(codes.Error, classLabel)
@@ -212,7 +237,6 @@ func (t *runTelemetry) recordAndCollect(ctx context.Context, span trace.Span, ou
 		span.SetStatus(codes.Ok, "")
 	}
 
-	tel, _ := t.rt.CollectTelemetry(ctx)
 	return tel
 }
 
@@ -224,7 +248,7 @@ func (t *runTelemetry) logOutcome(ctx context.Context, outcome runOutcome) {
 	case sdkcollector.ResultRetryable, sdkcollector.ResultTerminal:
 		level = slog.LevelError
 	}
-	attrs := make([]slog.Attr, 0, 10+len(outcome.figures)+len(outcome.labels))
+	attrs := make([]slog.Attr, 0, 11+len(outcome.figures)+len(outcome.labels))
 	attrs = append(attrs,
 		telemetrycontract.EventAttr(eventScannerRun),
 		slog.String("analyzer", string(t.analyzer)),
@@ -240,6 +264,9 @@ func (t *runTelemetry) logOutcome(ctx context.Context, outcome runOutcome) {
 	}
 	if outcome.reason != "" {
 		attrs = append(attrs, slog.String("failure_reason", outcome.reason))
+	}
+	if outcome.telemetryCollectFailed {
+		attrs = append(attrs, slog.Bool("telemetry_collect_failed", true))
 	}
 	if len(outcome.figures) > 0 {
 		keys := make([]string, 0, len(outcome.figures))
@@ -264,6 +291,6 @@ func (t *runTelemetry) logOutcome(ctx context.Context, outcome runOutcome) {
 	t.rt.Logger.LogAttrs(ctx, level, "scanner_run_completed", attrs...)
 }
 
-func (t *runTelemetry) shutdown() {
-	_ = t.rt.Shutdown(context.Background())
+func (t *runTelemetry) shutdown(ctx context.Context) {
+	_ = t.rt.Shutdown(context.WithoutCancel(ctx))
 }

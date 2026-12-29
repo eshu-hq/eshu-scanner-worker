@@ -78,7 +78,7 @@ func (r Runner) finishFailure(ctx context.Context, span trace.Span, tel *runTele
 		duration:   time.Since(callStart),
 		figures:    figures,
 	}
-	metrics := tel.recordAndCollect(ctx, span, outcome)
+	metrics := tel.recordAndCollect(ctx, span, &outcome)
 	if emitErr := r.emit(claim, observedAt, state, nil, []sdkcollector.Status{{
 		Class:             sdkcollector.StatusFailure,
 		FailureClass:      class,
