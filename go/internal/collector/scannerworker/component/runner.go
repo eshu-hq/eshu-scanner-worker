@@ -15,6 +15,8 @@ import (
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/ospackagevulnerability/osruntime"
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker"
@@ -72,17 +74,22 @@ type Runner struct {
 	// goReachability overrides the go_reachability defaults. Test seam only: it
 	// lets a test fetch a loopback fixture over a transport production refuses.
 	goReachability goreachability.Options
+	// spanProcessor attaches an extra SpanProcessor to the per-call
+	// TracerProvider. Test seam only: it lets tests capture ended spans in memory.
+	spanProcessor sdktrace.SpanProcessor
 }
 
 // request mirrors the host wire document at the JSON level. Decoding is
 // deliberately liberal (unknown fields ignored) so an older binary keeps
 // running against a newer host that adds request fields; emission stays
-// strict. The continuation travels only on resumed calls.
+// strict. The continuation travels only on resumed calls; trace_context
+// carries optional W3C Trace Context headers on v1alpha3 calls.
 type request struct {
 	ProtocolVersion string                         `json:"protocol_version"`
 	Claim           sdkcollector.Claim             `json:"claim"`
 	Config          map[string]any                 `json:"config,omitempty"`
 	Continuation    *sdkcollector.PageContinuation `json:"continuation,omitempty"`
+	TraceContext    *sdkcollector.TraceContext     `json:"trace_context,omitempty"`
 }
 
 // Run executes one call: decode, validate, analyze, page, emit.
@@ -106,6 +113,7 @@ func (r Runner) Run(ctx context.Context) error {
 	if r.Stdout == nil {
 		return fmt.Errorf("component stdout is required")
 	}
+	callStart := time.Now()
 	callNow := r.clock()
 	raw, err := io.ReadAll(io.LimitReader(r.Stdin, maxRequestBytes+1))
 	if err != nil {
@@ -125,6 +133,20 @@ func (r Runner) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	tracedCtx, tel, err := newRunTelemetry(ctx, r.ComponentID, analyzer, r.Stderr, sdkcollector.Request{
+		ProtocolVersion: req.ProtocolVersion,
+		Claim:           req.Claim,
+		Config:          req.Config,
+		Continuation:    req.Continuation,
+		TraceContext:    req.TraceContext,
+	}, r.spanProcessor)
+	if err != nil {
+		return err
+	}
+	defer tel.shutdown(tracedCtx)
+	runCtx, runSpan := tel.startRunSpan(tracedCtx, req.Continuation != nil)
+	defer runSpan.End()
+
 	// The claim observation time is minted on the first page and travels
 	// in the opaque page cursor the host echoes back, so every page of one
 	// claim stamps the same Generation.ObservedAt across the stateless
@@ -136,26 +158,22 @@ func (r Runner) Run(ctx context.Context) error {
 		var cursorObservedAt time.Time
 		resume, cursorObservedAt, err = parseCursor(req.Continuation.Cursor)
 		if err != nil {
-			r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_bad_cursor")
-			return r.emitTerminal(req.Claim, callNow, "component_bad_cursor")
+			return r.finishTerminal(runCtx, runSpan, tel, req.Claim, callNow, callStart, "component_bad_cursor", "")
 		}
 		observedAt = cursorObservedAt
 	}
 	if req.Claim.ComponentID != r.ComponentID {
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_claim_mismatch")
-		return r.emitTerminal(req.Claim, observedAt, "component_claim_mismatch")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_claim_mismatch", "")
 	}
 	config, err := parseConfigFor(analyzer, req.Config)
 	if err != nil {
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_bad_config")
-		return r.emitTerminal(req.Claim, observedAt, "component_bad_config")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_bad_config", "")
 	}
 	input, err := claimInput(req.Claim, config, analyzer, observedAt)
 	if err != nil {
 		// The echoed claim is malformed, so the host SDK validator will
 		// reject this result as invalid: still terminal, still no retry.
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_bad_claim")
-		return r.emitTerminal(req.Claim, observedAt, "component_bad_claim")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_bad_claim", "")
 	}
 	executor, err := r.executorFor(analyzer, req.Claim, config, observedAt)
 	if err != nil {
@@ -163,8 +181,7 @@ func (r Runner) Run(ctx context.Context) error {
 		if errors.Is(err, errBadTargetConfig) {
 			class = "component_bad_config"
 		}
-		r.logRecord(analyzer, observedAt, "terminal", 0, 0, 0, class, buildFailureReason(err), nil, nil)
-		return r.emitTerminal(req.Claim, observedAt, class)
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, class, buildFailureReason(err))
 	}
 	if r.analyzer != nil {
 		executor = r.analyzer
@@ -173,34 +190,31 @@ func (r Runner) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	start := callNow
-	analyzeCtx, cancel := r.analyzeContext(ctx, input)
+	analyzeStart := time.Now()
+	analyzeCtx, cancel := r.analyzeContext(runCtx, input)
+	analyzeCtx, analyzeSpan := tel.startAnalyzeSpan(analyzeCtx)
 	result, err := executor.Analyze(analyzeCtx, input)
+	latencyMS := int(time.Since(analyzeStart).Milliseconds())
+	tel.endAnalyzeSpan(analyzeSpan, latencyMS, err)
 	cancel()
-	latencyMS := int(time.Since(start).Milliseconds())
 	if err != nil {
-		r.logFailure(analyzer, observedAt, err, latencyMS, req.Claim.Attempt)
-		return r.emitFailure(req.Claim, observedAt, err)
+		return r.finishFailure(runCtx, runSpan, tel, req.Claim, observedAt, callStart, err, latencyMS)
 	}
 	output := result.Output
 	if err := scannerworker.ValidateFactOutput(input, output); err != nil {
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_invalid_output")
-		return r.emitTerminal(req.Claim, observedAt, "component_invalid_output")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_invalid_output", "")
 	}
 	pages, err := scannerworker.SplitFactOutput(output, bound)
 	if err != nil {
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_fact_above_bound")
-		return r.emitTerminal(req.Claim, observedAt, "component_fact_above_bound")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_fact_above_bound", "")
 	}
 	if len(pages) > maxPagesPerClaim {
-		r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_page_bound_exceeded")
-		return r.emitTerminal(req.Claim, observedAt, "component_page_bound_exceeded")
+		return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_page_bound_exceeded", "")
 	}
 	index := resume
 	if req.Continuation != nil {
 		if err := checkCursorRange(req.Continuation.Cursor, index, len(pages)); err != nil {
-			r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_bad_cursor")
-			return r.emitTerminal(req.Claim, observedAt, "component_bad_cursor")
+			return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_bad_cursor", "")
 		}
 	}
 	page := pages[index]
@@ -212,8 +226,7 @@ func (r Runner) Run(ctx context.Context) error {
 		// it carried a credential) fails the claim terminal here instead of
 		// shipping a "complete" page the host would reject.
 		if err != nil || strings.TrimSpace(wire.SourceRef.URI) == "" {
-			r.log(analyzer, observedAt, "terminal", 0, 0, 0, "component_invalid_output")
-			return r.emitTerminal(req.Claim, observedAt, "component_invalid_output")
+			return r.finishTerminal(runCtx, runSpan, tel, req.Claim, observedAt, callStart, "component_invalid_output", "")
 		}
 		wireFacts = append(wireFacts, wire)
 	}
@@ -223,6 +236,24 @@ func (r Runner) Run(ctx context.Context) error {
 		envelope.More = true
 	}
 	frame := frameFor(result.Completion, index, len(wireFacts), latencyMS)
+	var labels map[string]string
+	if result.Completion != nil {
+		labels = result.Completion.Labels
+	}
+	outcome := runOutcome{
+		state:      frame.state,
+		observedAt: observedAt,
+		at:         r.clock(),
+		page:       index,
+		facts:      len(wireFacts),
+		total:      len(output.Facts),
+		warnings:   frame.status.WarningCount,
+		class:      frame.status.FailureClass,
+		duration:   time.Since(callStart),
+		figures:    frame.figures,
+		labels:     labels,
+	}
+	metrics := tel.recordAndCollect(runCtx, runSpan, &outcome)
 	wire := sdkcollector.Result{
 		ProtocolVersion: protocolVersion,
 		State:           frame.state,
@@ -233,9 +264,10 @@ func (r Runner) Run(ctx context.Context) error {
 			FreshnessHint:   frame.freshnessHint,
 			TrustedDeletion: frame.trustedDeletion,
 		},
-		Facts:    wireFacts,
-		Statuses: []sdkcollector.Status{frame.status},
-		Page:     envelope,
+		Facts:     wireFacts,
+		Statuses:  []sdkcollector.Status{frame.status},
+		Page:      envelope,
+		Telemetry: metrics,
 	}
 	raw, err = json.Marshal(wire)
 	if err != nil {
@@ -245,11 +277,7 @@ func (r Runner) Run(ctx context.Context) error {
 	if _, err := io.Copy(r.Stdout, bytes.NewReader(raw)); err != nil {
 		return fmt.Errorf("write component result: %w", err)
 	}
-	var labels map[string]string
-	if result.Completion != nil {
-		labels = result.Completion.Labels
-	}
-	r.logRecord(analyzer, observedAt, frame.state, index, len(wireFacts), len(output.Facts), frame.status.FailureClass, "", frame.figures, labels)
+	tel.logOutcome(runCtx, outcome)
 	return nil
 }
 
@@ -359,11 +387,9 @@ func pageBound(configured int64) (int64, error) {
 	return configured, nil
 }
 
-// emitTerminal emits a single-shot terminal result for a binary-side defect
-// (invalid output, unpageable fact) or a deterministic input defect (bad
-// config, malformed claim, forged cursor): retry cannot fix it, so the
-// claim must not be released for another attempt. The class names the
-// defect, never the values that triggered it.
+// finishTerminal records telemetry, emits a single-shot terminal result for a
+// binary-side or deterministic input defect, and logs the canonical stderr
+// record. The class names the defect, never the values that triggered it.
 //
 // The result carries no page envelope, even on a resumed call: no envelope
 // the stateless call can mint would surface the satellite failure class
@@ -371,15 +397,28 @@ func pageBound(configured int64) (int64, error) {
 // go/internal/collector/extensionhost/pagination.go pin the position,
 // generation, and declared total, and reject a final page short of the
 // total). The bounded component_* class stays on the stderr log line.
-func (r Runner) emitTerminal(claim sdkcollector.Claim, observedAt time.Time, class string) error {
-	return r.emit(claim, observedAt, sdkcollector.ResultTerminal, nil, []sdkcollector.Status{{
+func (r Runner) finishTerminal(ctx context.Context, span trace.Span, tel *runTelemetry, claim sdkcollector.Claim, observedAt, callStart time.Time, class, reason string) error {
+	outcome := runOutcome{
+		state:      sdkcollector.ResultTerminal,
+		observedAt: observedAt,
+		at:         r.clock(),
+		class:      class,
+		reason:     reason,
+		duration:   time.Since(callStart),
+	}
+	metrics := tel.recordAndCollect(ctx, span, &outcome)
+	if err := r.emit(claim, observedAt, sdkcollector.ResultTerminal, nil, []sdkcollector.Status{{
 		Class:        sdkcollector.StatusFailure,
 		FailureClass: class,
-	}}, nil)
+	}}, nil, metrics); err != nil {
+		return err
+	}
+	tel.logOutcome(ctx, outcome)
+	return nil
 }
 
 // emit writes one result document to stdout.
-func (r Runner) emit(claim sdkcollector.Claim, observedAt time.Time, state sdkcollector.ResultState, facts []sdkcollector.Fact, statuses []sdkcollector.Status, page *sdkcollector.ResultPage) error {
+func (r Runner) emit(claim sdkcollector.Claim, observedAt time.Time, state sdkcollector.ResultState, facts []sdkcollector.Fact, statuses []sdkcollector.Status, page *sdkcollector.ResultPage, telemetry *sdkcollector.Telemetry) error {
 	raw, err := json.Marshal(sdkcollector.Result{
 		ProtocolVersion: protocolVersion,
 		State:           state,
@@ -389,9 +428,10 @@ func (r Runner) emit(claim sdkcollector.Claim, observedAt time.Time, state sdkco
 			ObservedAt:    observedAt,
 			FreshnessHint: "snapshot",
 		},
-		Facts:    facts,
-		Statuses: statuses,
-		Page:     page,
+		Facts:     facts,
+		Statuses:  statuses,
+		Page:      page,
+		Telemetry: telemetry,
 	})
 	if err != nil {
 		return fmt.Errorf("encode component result: %w", err)

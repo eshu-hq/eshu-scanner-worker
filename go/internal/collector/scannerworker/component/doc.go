@@ -20,4 +20,13 @@
 // Every other component refuses that key as a bad config. An analyzer may attest
 // partial evidence, a freshness hint, and trusted deletion through
 // scannerworker.Completion; a nil Completion keeps the byte-identical default.
+//
+// Telemetry: every invocation bootstraps eshu-sdk/otel (BootstrapCollector),
+// extracting W3C trace context from req.TraceContext with TRACEPARENT/TRACESTATE
+// environment fallback, recording bounded execution spans (scanner.run,
+// scanner.analyze), exporting closed-vocabulary OTEL metrics via Result.Telemetry
+// (and optional bounded OTLP trace export), and emitting one canonical JSON log
+// record to stderr via telemetrycontract.NewLogger. Claim scope IDs, filesystem
+// paths, URLs, credentials, and raw error strings never enter logs, spans, or
+// metrics.
 package component

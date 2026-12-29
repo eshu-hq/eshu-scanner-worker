@@ -4,11 +4,12 @@
 package component
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker"
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker/goreachability"
@@ -61,33 +62,38 @@ func retryAfterSecondsFor(err error) int {
 	return defaultRetryAfterSeconds
 }
 
-// emitFailure emits a single-shot failure result for an analysis error.
-// No page envelope; see emitTerminal for why resumed calls omit it.
-func (r Runner) emitFailure(claim sdkcollector.Claim, observedAt time.Time, err error) error {
-	return r.emit(claim, observedAt, failureState(err), nil, []sdkcollector.Status{{
+// finishFailure records telemetry, emits a single-shot failure result for an
+// analysis error, and logs the canonical stderr record. No page envelope; see
+// finishTerminal for why resumed calls omit it.
+func (r Runner) finishFailure(ctx context.Context, span trace.Span, tel *runTelemetry, claim sdkcollector.Claim, observedAt, callStart time.Time, err error, latencyMS int) error {
+	state := failureState(err)
+	class := failureClass(err)
+	reason, figures := failureDetails(tel.analyzer, err, latencyMS, claim.Attempt)
+	outcome := runOutcome{
+		state:      state,
+		observedAt: observedAt,
+		at:         r.clock(),
+		class:      class,
+		reason:     reason,
+		duration:   time.Since(callStart),
+		figures:    figures,
+	}
+	metrics := tel.recordAndCollect(ctx, span, &outcome)
+	if emitErr := r.emit(claim, observedAt, state, nil, []sdkcollector.Status{{
 		Class:             sdkcollector.StatusFailure,
-		FailureClass:      failureClass(err),
+		FailureClass:      class,
 		RetryAfterSeconds: retryAfterSecondsFor(err),
-	}}, nil)
+	}}, nil, metrics); emitErr != nil {
+		return emitErr
+	}
+	tel.logOutcome(ctx, outcome)
+	return nil
 }
 
-// log writes one structured stderr line per call. It carries the component
-// identity, outcome, counts, and, for input_limit_exceeded, the byte figures
-// (inflated_bytes, budget_bytes, compressed_bytes): claim values (scope IDs,
-// image references, paths, digests) never appear in logs. observed_at is the
-// claim observation time every fact of the claim carries, next to "at", the
-// clock of this call, so an operator can confirm from stderr alone that every
-// page of one claim shares one observed_at.
-func (r Runner) log(analyzer scannerworker.AnalyzerKind, observedAt time.Time, state sdkcollector.ResultState, page, facts, total int, class string) {
-	r.logRecord(analyzer, observedAt, state, page, facts, total, class, "", nil, nil)
-}
-
-// logFailure writes the stderr line for an analysis error. When the error
-// carries input-limit figures it adds exactly those three numeric keys. A
-// go_reachability failure adds its latency, the claim's attempt, and any
-// bounded reason, so an operator can read the retry policy's inputs off one
-// line. The record is built from typed values only: no error text enters it.
-func (r Runner) logFailure(analyzer scannerworker.AnalyzerKind, observedAt time.Time, err error, latencyMS, attempt int) {
+// failureDetails extracts typed, bounded metadata from an analysis error:
+// input-limit byte figures when present, or go_reachability retry inputs
+// (latency_ms, attempt, and bounded reason). No error text enters the record.
+func failureDetails(analyzer scannerworker.AnalyzerKind, err error, latencyMS, attempt int) (string, map[string]int64) {
 	var figures map[string]int64
 	reason := ""
 	var failure scannerworker.AnalyzerFailure
@@ -104,7 +110,7 @@ func (r Runner) logFailure(analyzer scannerworker.AnalyzerKind, observedAt time.
 	if analyzer == scannerworker.AnalyzerGoReachability {
 		figures = map[string]int64{"latency_ms": int64(latencyMS), "attempt": int64(attempt)}
 	}
-	r.logRecord(analyzer, observedAt, failureState(err), 0, 0, 0, failureClass(err), reason, figures, nil)
+	return reason, figures
 }
 
 // buildFailureReason narrows a go_reachability build failure on the stderr record.
@@ -119,38 +125,4 @@ func buildFailureReason(err error) string {
 	default:
 		return ""
 	}
-}
-
-func (r Runner) logRecord(analyzer scannerworker.AnalyzerKind, observedAt time.Time, state sdkcollector.ResultState, page, facts, total int, class, reason string, figures map[string]int64, labels map[string]string) {
-	if r.Stderr == nil {
-		return
-	}
-	record := map[string]any{
-		"component":   r.ComponentID,
-		"analyzer":    string(analyzer),
-		"state":       string(state),
-		"page":        page,
-		"facts":       facts,
-		"total":       total,
-		"at":          r.clock().Format(time.RFC3339Nano),
-		"observed_at": observedAt.UTC().Format(time.RFC3339Nano),
-	}
-	if class != "" {
-		record["failure_class"] = class
-	}
-	if reason != "" {
-		record["failure_reason"] = reason
-	}
-	for key, value := range figures {
-		record[key] = value
-	}
-	for key, value := range labels {
-		record[key] = value
-	}
-	raw, err := json.Marshal(record)
-	if err != nil {
-		return
-	}
-	raw = append(raw, '\n')
-	_, _ = r.Stderr.Write(raw)
 }
