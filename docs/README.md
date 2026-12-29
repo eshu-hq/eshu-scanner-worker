@@ -15,7 +15,7 @@ debugging a run, head for the guides.
 | [Getting started](getting-started/README.md) | Probe a binary and drive one stdio call by hand |
 | [Guides](guides/README.md) | Operate, troubleshoot, seed, and release |
 | [Concepts](concepts/README.md) | The per-job contract and the isolation boundary |
-| [Reference](reference/README.md) | Request config keys and the command-line surface |
+| [Reference](reference/README.md) | Request config keys, telemetry contract, and the command-line surface |
 | [Architecture](architecture/README.md) | Place in Eshu, with the per-binary map |
 | [Diagrams](diagrams/README.md) | Every diagram, with captions and text versions |
 | [Decisions](decisions/README.md) | Architecture decision records |

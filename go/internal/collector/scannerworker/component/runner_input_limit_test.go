@@ -86,7 +86,13 @@ func TestRunnerLogsInputLimitFiguresOnStderrOnly(t *testing.T) {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	wantKeys := []string{"analyzer", "at", "budget_bytes", "component", "compressed_bytes", "facts", "failure_class", "inflated_bytes", "observed_at", "page", "state", "total"}
+	wantKeys := []string{
+		"analyzer", "at", "budget_bytes", "component", "compressed_bytes",
+		"event_name", "facts", "failure_class", "inflated_bytes", "message",
+		"observed_at", "page", "runtime_role", "service_name", "service_namespace",
+		"severity_number", "severity_text", "span_id", "state", "timestamp",
+		"total", "trace_id",
+	}
 	if strings.Join(keys, ",") != strings.Join(wantKeys, ",") {
 		t.Fatalf("stderr keys = %v, want %v", keys, wantKeys)
 	}

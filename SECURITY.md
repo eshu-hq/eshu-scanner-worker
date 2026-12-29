@@ -182,14 +182,17 @@ these binaries today.
 | --- | --- | --- |
 | component manifest `0.1.0` (`component.Version`) | eshu core `compatibleCore: >=0.0.5 <0.2.0`, `scannercomponent.Version` `0.1.0` | `go/internal/collector/scannerworker/component/manifest.go`, `testdata/manifests` |
 | wire protocol `collector-sdk/v1alpha3` | eshu core extension host v1alpha3 pagination | `component.protocolVersion` (from eshu-sdk) |
-| `github.com/eshu-hq/eshu-sdk/collector` `v0.3.0` | eshu core `go/go.mod` `v0.3.0` | `go.mod` |
+| `github.com/eshu-hq/eshu-sdk/collector` `v0.5.0` | eshu core `go/go.mod` `v0.5.0` | `go.mod` |
 | `github.com/eshu-hq/eshu-sdk/factschema` `v0.2.0` | eshu core `go/go.mod` `v0.2.0` | `go.mod` |
+| `github.com/eshu-hq/eshu-sdk/otel` `v0.1.0` | eshu core `go/go.mod` `v0.1.0` | `go.mod` |
+| `github.com/eshu-hq/eshu-sdk/runtimecontract` `v0.5.0` | eshu core `go/go.mod` `v0.5.0` | `go.mod` |
 | image digests from this repository's `release` workflow | eshu core `scannercomponent` manifest pins and `Scanner-Publish-Repo` | eshu re-pin PR |
 
-Note on the SDK rows: `go.mod` in this repository (`collector v0.3.0`,
-`factschema v0.2.0`) and `go/go.mod` in eshu core are the source of truth when pins
-advance. This repository re-pins when an SDK bump changes the wire protocol
-or an emitted fact kind.
+Note on the SDK rows: `go.mod` in this repository (`collector v0.5.0`,
+`factschema v0.2.0`, `otel v0.1.0`, `runtimecontract v0.5.0`) and `go/go.mod`
+in eshu core are the source of truth when pins advance. This repository re-pins
+when an SDK bump changes the wire protocol, telemetry bootstrap, or an emitted
+fact kind.
 
 Re-pin rule: take the digests from the approved `release` run of a **push
 to `main`**, never from a tag run. eshu core's

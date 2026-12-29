@@ -12,11 +12,15 @@ read a run from three things:
 
 - Exit code: `0` is success, `1` is failure, and the host
   treats a failure as retryable.
-- stderr: structured log lines for the run. Target names,
-  paths, and credentials stay out of logs and errors by
-  design, so don't expect to find them there while debugging.
-- stdout: exactly one result document. Warning facts inside
-  it name what couldn't be read, so a partial scan still
+- stderr: canonical JSON log line for the run (with `trace_id`,
+  `span_id`, and closed-vocabulary fields; see
+  [telemetry](../reference/telemetry.md)). Target names, paths,
+  raw error text, and credentials stay out of logs, spans, and
+  metrics by design, so don't expect to find them there while
+  debugging.
+- stdout: exactly one result document (including bounded
+  `telemetry` metric deltas for host-side replay). Warning facts
+  inside it name what couldn't be read, so a partial scan still
   tells you what's missing instead of pretending everything
   was fine.
 

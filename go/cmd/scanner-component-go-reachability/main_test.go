@@ -178,6 +178,16 @@ func TestBinaryRefusesAClaimWithNoToolchain(t *testing.T) {
 	if page["state"] != "terminal" || !strings.Contains(log, `"failure_reason":"toolchain_missing"`) {
 		t.Fatalf("state = %v, stderr = %q", page["state"], log)
 	}
+	if page["telemetry"] == nil {
+		t.Fatalf("telemetry missing from terminal result: %+v", page)
+	}
+	var logRecord map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(log)), &logRecord); err != nil {
+		t.Fatalf("stderr not canonical JSON: %v\n%s", err, log)
+	}
+	if logRecord["service_name"] != "eshu-scanner-component-go-reachability" || logRecord["component"] != "eshu.scanner.go-reachability" || logRecord["trace_id"] == "" || logRecord["span_id"] == "" {
+		t.Fatalf("stderr missing canonical telemetry fields: %+v", logRecord)
+	}
 }
 
 // TestBinaryClassifiesClaimsOverStdio proves two no-network outcomes through a real

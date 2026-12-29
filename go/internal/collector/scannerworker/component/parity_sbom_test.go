@@ -137,6 +137,13 @@ func TestSBOMRunnerPagesMatchGolden(t *testing.T) {
 			want.Page.Cursor = formatCursor(index+1, parityObservedAt())
 			want.Page.More = true
 		}
+		if got.Telemetry == nil {
+			t.Fatalf("page %d missing Telemetry", index)
+		}
+		if err := got.Telemetry.Validate(); err != nil {
+			t.Fatalf("page %d invalid Telemetry: %v", index, err)
+		}
+		got.Telemetry = nil
 		for i := range got.Statuses {
 			got.Statuses[i].SourceLatencyMS = 0
 		}

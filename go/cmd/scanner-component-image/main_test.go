@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
 )
 
 // buildBinary compiles the component binary into a temp directory and
@@ -71,6 +73,7 @@ type smokePage struct {
 		TotalFacts int  `json:"total_facts"`
 		More       bool `json:"more"`
 	} `json:"page"`
+	Telemetry *sdkcollector.Telemetry `json:"telemetry,omitempty"`
 }
 
 // TestStatusDecodesSourceLatencyBothStates pins the smoke decode against
@@ -189,8 +192,21 @@ func TestBinaryServesOnePageOverStdio(t *testing.T) {
 	if page.Page == nil || page.Page.TotalFacts != len(page.Facts) {
 		t.Fatalf("page envelope = %+v, want declared total", page.Page)
 	}
+	if page.Telemetry == nil || len(page.Telemetry.Counters) == 0 || len(page.Telemetry.Histograms) == 0 {
+		t.Fatalf("telemetry = %+v, want counters and duration histogram", page.Telemetry)
+	}
+	if err := page.Telemetry.Validate(); err != nil {
+		t.Fatalf("telemetry.Validate() = %v", err)
+	}
 	if stderr.String() == "" {
 		t.Fatal("stderr empty, want the structured log line")
+	}
+	var logRecord map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(stderr.String())), &logRecord); err != nil {
+		t.Fatalf("stderr not canonical JSON: %v\nstderr = %q", err, stderr.String())
+	}
+	if logRecord["service_name"] != "eshu-scanner-component-image" || logRecord["component"] != "eshu.scanner.image" || logRecord["trace_id"] == "" || logRecord["span_id"] == "" {
+		t.Fatalf("stderr missing canonical telemetry fields: %+v", logRecord)
 	}
 	for _, leak := range []string{root, "registry.example"} {
 		if strings.Contains(stderr.String(), leak) {

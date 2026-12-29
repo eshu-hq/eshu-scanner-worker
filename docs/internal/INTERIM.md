@@ -176,15 +176,16 @@ Core-import replacements:
 | `internal/urlredact` (`CarriesUserinfo`) | direct import of eshu-sdk `collector/urlredact` (`v0.3.0`) | unified on the published SDK authority and userinfo helpers (local wrapper deleted) |
 | `internal/packageidentity` | direct import of eshu-sdk `factschema/packageidentity` (`v0.2.0`) | unified on the published SDK package-identity normalizer (local copy deleted) |
 
-## Not yet ported
+## Migration status
 
-| Piece | Blocker | Owning work |
-| --- | --- | --- |
-| `go/cmd/scanner-worker/` + the `scannerworker` claim loop | `internal/app`, `runtime.OpenPostgres`, postgres claim + ingest stores, `workflow`, `telemetry` | eshu-hq/eshu#8877 + eshu-hq/eshu#9376 |
+All four short-lived `collector-sdk/v1alpha3` stdio scanner binaries
+(`scanner-component-image`, `scanner-component-sbom`,
+`scanner-component-osruntime`, and `scanner-component-go-reachability`) have
+landed, are admitted and digest-pinned by Eshu core
+(`go/internal/collector/scannercomponent/manifest.go`), and bootstrap
+canonical OpenTelemetry telemetry and `stderr` JSON logging via
+`github.com/eshu-hq/eshu-sdk/otel`.
 
-Historical note: the initial satellite publish, core admission of all four
-scanners (including Go reachability), and digest pinning in `eshu-hq/eshu`
-`go/internal/collector/scannercomponent/manifest.go` (`Scanner-Publish-SHA:
-b18339cc438e39d6f387f724f94f6896070fadbd` and `v0.1.0` Go reachability pin)
-have landed. The standalone `scanner-worker` claim loop stays core-side (last
-table row).
+There is no long-running daemon or claim-polling binary in
+`eshu-scanner-worker`. Eshu core's built-in extension host invokes these four
+short-lived binaries directly per claim over stdin/stdout.

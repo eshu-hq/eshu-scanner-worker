@@ -129,6 +129,7 @@ per-scanner target shapes.
 | [docs/guides/](docs/guides/README.md) | Operate, troubleshoot, seed, and release |
 | [docs/concepts/](docs/concepts/README.md) | The per-job contract and boundaries |
 | [docs/reference/configuration.md](docs/reference/configuration.md) | The request config keys and the command line surface |
+| [docs/reference/telemetry.md](docs/reference/telemetry.md) | OpenTelemetry spans, `Result.Telemetry` metrics, canonical `stderr` logs, W3C propagation, and redaction invariants |
 | [docs/architecture/README.md](docs/architecture/README.md) | Place in Eshu, with the per-binary map |
 | [docs/diagrams/README.md](docs/diagrams/README.md) | Every diagram, with captions and text versions |
 | [docs/decisions/README.md](docs/decisions/README.md) | Architecture decision records |

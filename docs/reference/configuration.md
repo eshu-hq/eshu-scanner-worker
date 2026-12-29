@@ -1,11 +1,13 @@
 # Configuration reference: scanner programs
 
-There's less here than you might expect. These programs take no
-environment variables, listen on no ports, and read no config files.
-Everything they need arrives inside the request's config block, per
-run. If you're looking for a settings file to edit, stop. There
-isn't one, and that's deliberate: the host decides, the scanner
-obeys, and there's no ambient state to drift.
+There's less here than you might expect. These programs listen on no
+ports and read no config files. Everything a scan needs arrives inside
+the request's config block, per run, with optional OpenTelemetry/W3C
+environment variables (`TRACEPARENT`, `TRACESTATE`,
+`OTEL_EXPORTER_OTLP_*`) documented in [telemetry](telemetry.md). If
+you're looking for a settings file to edit, stop. There isn't one, and
+that's deliberate: the host decides, the scanner obeys, and there's no
+ambient state to drift.
 
 ## Keys inside the request
 
