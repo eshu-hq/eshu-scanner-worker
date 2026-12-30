@@ -9,9 +9,9 @@ import (
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/collector/scannerworker"
 )
 
-// TestPartialGenerationsNeverAttestTrustedDeletion is the arbiter ruling
-// (eshu-hq/eshu#10002, worker #48): a partial generation must not attest
-// TrustedDeletion. Every partial shape below names its omission with a
+// TestPartialGenerationsNeverAttestTrustedDeletion pins the invariant that
+// a partial generation must not attest TrustedDeletion. Every partial shape
+// below names its omission with a
 // warning, but no deletion path joins warnings, so Partial+TrustedDeletion
 // would let a shrunken successor bypass the store's empty/under-half
 // refusals.

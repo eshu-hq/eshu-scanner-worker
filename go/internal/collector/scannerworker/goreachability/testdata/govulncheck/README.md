@@ -3,7 +3,7 @@
 Test input only. Messages are re-serialized one per line, with key order and values
 unchanged; govulncheck itself prints indented JSON.
 
-## From eshu-hq/eshu#10028 (re-recorded for `govulncheck@v1.11.0` in eshu-hq/eshu-scanner-worker#66)
+## Re-recorded for `govulncheck@v1.11.0`
 
 - Tool: `govulncheck@v1.11.0`, Go `go1.27.4` (darwin/arm64), DB `https://vuln.go.dev`
   last modified `2026-12-16T21:59:06Z`.
@@ -17,9 +17,9 @@ unchanged; govulncheck itself prints indented JSON.
 | `toolchain_unsupported_config_only.jsonl` | same module with `go 1.99`, `GOTOOLCHAIN=local` (exit 1) | The only stdout govulncheck wrote: the `config` message. |
 | `toolchain_unsupported.stderr.txt` | same run | stderr of the failed run. |
 
-## From eshu-hq/eshu-scanner-worker#48
+## Earlier fixtures (`govulncheck@v1.9.0` capture)
 
-Historical fixture provenance from PR #48, recorded with the toolchain and scanner seeded
+Historical fixture provenance, recorded with the toolchain and scanner seeded
 from that build's image in the exact child environment: Go `go1.26.10`,
 `govulncheck@v1.9.0`, DB `https://vuln.go.dev` last modified `2026-11-02T22:01:43Z`.
 The current build pins Go `1.26.12` and `govulncheck@v1.11.0` in `go.mod` and

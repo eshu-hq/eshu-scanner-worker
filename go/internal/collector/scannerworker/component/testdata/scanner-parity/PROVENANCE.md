@@ -10,15 +10,15 @@ means the port drifted.
 
 | File | Source repository | Source path | Added in | Core blob | Core sha256 |
 | --- | --- | --- | --- | --- | --- |
-| `osruntime.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/osruntime.json` | `aa95dbcdac` (#9741) | `8ed6ac336de402b3ff5e4182fbec7663df071622` | `5f6a853a17a572324b2c8d86e32a2cffdc0a18b58b75b314e8a550f3d7ad47d4` |
-| `image.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/image.json` | `aa95dbcdac` (#9741) | `2ab1453d8135a1eab188282633b653bee5e792dc` | `cc4df57904eb652251ba0fb90a8886d29392233af4fb3b1e4e823471a284de5a` |
-| `sbom.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/sbom.json` | `aa95dbcdac` (#9741) | `00906c1da3c64b27e086c178696541921722c1f7` | `0c20b90f53fedf5d32eb49404c4fbfb6b8bb20b7f4bed15314a384352ca20171` |
+| `osruntime.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/osruntime.json` | `aa95dbcdac` | `8ed6ac336de402b3ff5e4182fbec7663df071622` | `5f6a853a17a572324b2c8d86e32a2cffdc0a18b58b75b314e8a550f3d7ad47d4` |
+| `image.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/image.json` | `aa95dbcdac` | `2ab1453d8135a1eab188282633b653bee5e792dc` | `cc4df57904eb652251ba0fb90a8886d29392233af4fb3b1e4e823471a284de5a` |
+| `sbom.json` | eshu-hq/eshu | `go/internal/collector/extensionhost/testdata/scanner-parity/sbom.json` | `aa95dbcdac` | `00906c1da3c64b27e086c178696541921722c1f7` | `0c20b90f53fedf5d32eb49404c4fbfb6b8bb20b7f4bed15314a384352ca20171` |
 
-Copied from eshu `origin/main` at `f12ebc5f046f`. Refs eshu-hq/eshu#8878.
+Copied from eshu `origin/main` at `f12ebc5f046f`.
 
 ## Capture inputs
 
-The goldens were captured at the #9741 removal from the pre-removal parity
+The goldens were captured at the core removal from the pre-removal parity
 driver (`go/internal/collector/extensionhost/analyzer_parity_test.go` at eshu
 `aa95dbcdac^`): a 60-package synthetic Alpine 3.19.1 rootfs, scope
 `image://registry.example/parity@sha256:deadbeef...`, generation
@@ -30,7 +30,7 @@ image digest `sha256:aaaa...`. The SBOM capture used scope
 inventory from a fake source, not a repository walk. The satellite parity
 tests rebuild the same inputs.
 
-## The one documented delta (eshu-hq/eshu-scanner-worker#33)
+## The one documented delta
 
 In the core goldens `osruntime.LocalRootFSProvider` stamped each snapshot with
 the wall clock, so every `vulnerability.os_package` fact carried its capture
