@@ -99,7 +99,7 @@ jobs:
     needs: [changes]
     # No timeout-minutes: the schema forbids it on reusable-call jobs. Each
     # inner lane carries its own timeout, which bounds this job.
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@4d01ab90baf5dd77c21cc1ee6bdf701332613449 # v2
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
     with:
       module: scanner-worker
       go-version-file: go.mod
