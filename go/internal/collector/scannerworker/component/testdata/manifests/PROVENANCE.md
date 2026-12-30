@@ -5,7 +5,7 @@ marshaling `scannercomponent.ManifestFor` for each analyzer with
 `gopkg.in/yaml.v3` from eshu `origin/main` at `82c9ef362e` (the encoder
 the seed step uses). The satellite `ManifestFor` plus the seeded image must
 reproduce them byte for byte; core keeps the digest pins and enforces
-equality at admission (`VerifySeededArtifact`). Refs eshu-hq/eshu#8878.
+equality at admission (`VerifySeededArtifact`).
 
 | File | sha256 |
 | --- | --- |
@@ -19,9 +19,10 @@ land the satellite change in the same release.
 ## `go_reachability.manifest.yaml` is not a core capture yet
 
 Core has no manifest for `eshu.scanner.go-reachability`: its `scannercomponent`
-vocabulary and pins arrive with eshu-hq/eshu#10002 child C2. This file is what
-the satellite emits, with an all-zero placeholder digest, so it pins the
-satellite bytes only. C2 must produce these bytes, including the kinds declared
-ahead of stage B and the metrics prefix `eshu_component_scanner_go_reachability`,
-whose underscore replaces the component id's hyphen. Recapture
-this file from core when C2 lands and add its row to the table above.
+vocabulary and pins arrive with a future core vocabulary update. This file is
+what the satellite emits, with an all-zero placeholder digest, so it pins the
+satellite bytes only. That update must produce these bytes, including the kinds
+declared ahead of stage B and the metrics prefix
+`eshu_component_scanner_go_reachability`, whose underscore replaces the
+component id's hyphen. Recapture this file from core when the vocabulary lands
+and add its row to the table above.

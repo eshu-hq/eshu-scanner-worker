@@ -3,9 +3,9 @@
 
 // Package boundary guards the standalone-module rule for
 // eshu-scanner-worker: no Eshu core implementation import may enter this
-// module, and no replace directive may smuggle one in (Refs
-// eshu-hq/eshu#8878). The published eshu-sdk modules are the only
-// eshu-hq-prefixed imports allowed besides this module itself.
+// module, and no replace directive may smuggle one in. The published
+// eshu-sdk modules are the only eshu-hq-prefixed imports allowed besides
+// this module itself.
 package boundary
 
 import (
@@ -36,7 +36,8 @@ func moduleRoot(t *testing.T) string {
 // TestImportBoundaryRejectsCoreImports fails on any dependency rooted at
 // the Eshu core module. Shared core packages (postgres claim/ingest
 // handles, workflow, scope, facts, telemetry) stay core-owned until the
-// owning gates land them on a public contract; see docs/internal/INTERIM.md.
+// owning gates land them on a public contract; only the published
+// eshu-sdk modules may cross this boundary.
 func TestImportBoundaryRejectsCoreImports(t *testing.T) {
 	t.Parallel()
 
