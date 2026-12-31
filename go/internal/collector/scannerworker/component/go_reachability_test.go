@@ -373,7 +373,7 @@ func TestOtherComponentsStillRefuseACredential(t *testing.T) {
 	runTerminal(t, IDOSRuntime, testRequest(t, claim, config), "component_bad_config")
 }
 
-// TestGoReachabilityToleratesFutureTokenFields follows the #9182 ruling: the
+// TestGoReachabilityToleratesFutureTokenFields verifies forward compatibility: the
 // stanza is an object so the host can add fields without breaking a satellite.
 func TestGoReachabilityToleratesFutureTokenFields(t *testing.T) {
 	t.Parallel()

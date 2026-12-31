@@ -1,30 +1,30 @@
-# Path-aware CI gates for eshu-scanner-worker (epic eshu-hq/eshu-scanner-worker#1).
+# Path-aware CI gates for eshu-scanner-worker.
 #
-# Thin caller (issue #11): a `changes` job classifies paths, a `lanes` job
-# runs the lane bodies inside the pinned eshu-hq/.github reusable
-# (go-collector-ci.yml at an exact commit SHA, never a tag), and
-# `ci-complete` aggregates. `ci-complete` is the ONLY context the `main`
-# ruleset requires; it fails if a needed lane failed and succeeds when lanes
-# were legitimately skipped (docs-only PRs). The effective lane set inside
-# `lanes` is lint, test, race, shell, image, govulncheck, gosec, actionlint.
-# Each run-* gate below is the exact expression the retired inline lane used.
+# Thin caller: a `changes` job classifies paths, a `lanes` job runs the lane
+# bodies inside the pinned eshu-hq/.github reusable (go-collector-ci.yml at an
+# exact commit SHA, never a tag), and `ci-complete` aggregates. `ci-complete`
+# is the ONLY context the `main` ruleset requires; it fails if a needed lane
+# failed and succeeds when lanes were legitimately skipped (docs-only PRs run
+# docs-check and public-hygiene while Go lanes skip). The effective lane set
+# inside `lanes` is lint, test, race, shell, image, govulncheck, gosec,
+# actionlint, docs-check, public-hygiene. Each run-* gate below matches the
+# path rules for that lane.
 #
-# Two hard rules (epic #1): no static gates, and no hidden debt (lint runs
-# on the whole repo, no baseline files). The 500-line cap on .go files is
-# enforced by the reusable lint lane.
+# Two hard rules: no static gates, and no hidden debt (lint runs on the whole
+# repo, no baseline files). The 500-line cap on .go files is enforced by the
+# reusable lint lane.
 #
-# Accepted deltas of the move (same as eshu-collector-prometheus-mimir #15):
-# - gosec SARIF no longer uploads to the Security tab (the reusable runs on
-#   a read-only token for fork safety); findings ride the run artifact, and
+# Reusable lane notes:
+# - gosec SARIF does not upload to the Security tab (the reusable runs on a
+#   read-only token for fork safety); findings ride the run artifact, and
 #   scheduled findings fail the lane loud.
-# - Scheduled govulncheck/gosec no longer open or update a tracking issue
-#   (no reusable hook yet); triage rides the run page.
+# - Scheduled govulncheck/gosec do not open or update a tracking issue; triage
+#   rides the run page.
 # - There is no boundary lane: no boundary-command is set, so the reusable
 #   skips it.
 # - Tool pins follow the reusable's org pins: govulncheck v1.9.0, gosec
-#   v2.30.0 (this repo previously floated), actionlint 1.7.12 (was 1.7.7).
-# - Inner lane names now appear as `lanes / <lane>`; only ci-complete is
-#   required, so no required context changes.
+#   v2.30.0, actionlint 1.7.12.
+# - Inner lane names appear as `lanes / <lane>`; only ci-complete is required.
 #
 # Fork safety: PR lanes use contents: read, need no secrets, pin every action
 # by SHA, and cancel superseded runs per PR.
@@ -78,8 +78,8 @@ jobs:
               - '.golangci.yml'
             # No `!` exclusions: paths-filter ORs separately-compiled
             # patterns, so a bare negation matches every file it does not
-            # exclude (issue #15). `.github/dependabot.yml` classifies as
-            # fixtures and runs `test` only, which no-ops without Go code.
+            # exclude. `.github/dependabot.yml` classifies as fixtures and
+            # runs `test` only, which no-ops without Go code.
             fixtures:
               - 'testdata/**'
               - '**/*.json'
@@ -99,14 +99,13 @@ jobs:
     needs: [changes]
     # No timeout-minutes: the schema forbids it on reusable-call jobs. Each
     # inner lane carries its own timeout, which bounds this job.
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@343f038577d14aee2ea588ee4b85827cc0467a9c # v3
     with:
       module: scanner-worker
       go-version-file: go.mod
-      # Child issue #5. First measured baseline: 67.4% at the analyzer-lanes
-      # + OS parser landing (PR #20); raised to 96.8% by the coverage-90
-      # tests. The floor sits at the highest measured baseline and may only
-      # rise; the epic does not close below 90.
+      # Measured statement coverage floor (raised from the 67.4% initial
+      # baseline to 96.8%). The floor sits at the highest measured baseline
+      # and may only rise; never lower it.
       # Pinned equal to the Makefile by TestCoverageFloorParity.
       coverage-floor: 96.8
       golangci-lint-version: v2.13.0

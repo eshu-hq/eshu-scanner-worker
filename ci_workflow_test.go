@@ -15,7 +15,7 @@ import (
 
 // reusablePin is the exact eshu-hq/.github commit the caller must pin. A
 // pin move fails the test until the new reusable body is re-verified.
-const reusablePin = "eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055"
+const reusablePin = "eshu-hq/.github/.github/workflows/go-collector-ci.yml@343f038577d14aee2ea588ee4b85827cc0467a9c"
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()

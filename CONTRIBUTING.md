@@ -3,9 +3,10 @@
 ## CI gates
 
 Every PR runs the path-aware lanes in `.github/workflows/ci.yml`. A PR only
-pays for lanes its paths can affect; `ci-complete` is the only required
-status on `main` and succeeds when lanes were legitimately skipped
-(docs-only PRs run no lane and stay mergeable).
+pays for Go, shell, and Docker lanes its paths can affect; `docs-check` and
+`public-hygiene` run on docs-only PRs as well. `ci-complete` is the only
+required status on `main` and succeeds when code lanes were legitimately
+skipped.
 
 Run the local mirror before pushing:
 
@@ -30,5 +31,6 @@ Two rules hold for every change:
 - No Go file may exceed 500 lines (`ci-lint` and the `lint` lane enforce it
   with a plain `wc -l` step).
 
-Docs-only PRs (Markdown, `LICENSE`) run no lane; `ci-complete` reports
-success and the PR stays mergeable.
+Docs-only PRs (Markdown, `LICENSE`) skip Go, shell, and Docker lanes while
+running `docs-check` and `public-hygiene`; `ci-complete` reports success and
+the PR stays mergeable.

@@ -10,7 +10,7 @@ import (
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/facts/supply/chain"
 )
 
-// TestComponentIdentityKeepsLookalikesApart pins #9584 for generated SBOMs:
+// TestComponentIdentityKeepsLookalikesApart pins ASCII-only folding for generated SBOMs:
 // component identity folds ASCII letters only, so a component spelled with
 // U+212A or U+0130 never shares an identity with the real component. A
 // Unicode fold made them duplicates, and the analyzer dropped whichever came

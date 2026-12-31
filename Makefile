@@ -1,4 +1,4 @@
-# Local parity for the CI gates (epic #1, child #10).
+# Local parity for the CI gates.
 # `make ci` runs the same lint, test, and race commands CI runs.
 # Steps no-op with a note while the tree holds no Go module or sources.
 

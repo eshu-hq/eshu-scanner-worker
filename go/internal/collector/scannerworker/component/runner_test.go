@@ -287,7 +287,7 @@ func TestRunnerRejectsForeignTargetShape(t *testing.T) {
 // TestRunnerPagesShareClaimStableObservedAtLiveClock proves every page of
 // one claim carries the same Generation.ObservedAt, and every fact the same
 // observed_at, even when the wall clock advances between the stateless
-// re-invocations (eshu-hq/eshu-scanner-worker#33).
+// re-invocations.
 func TestRunnerPagesShareClaimStableObservedAtLiveClock(t *testing.T) {
 	t.Parallel()
 
