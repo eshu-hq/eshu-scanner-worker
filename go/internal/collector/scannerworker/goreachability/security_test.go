@@ -162,7 +162,7 @@ func TestCheckoutDirectoryIsRemovedAfterAnalysis(t *testing.T) {
 	}
 }
 
-// TestHostTokenDefectsAreTerminalBeforeGitRuns covers the #9182 satellite
+// TestHostTokenDefectsAreTerminalBeforeGitRuns covers the host-token satellite
 // contract: missing key, empty token, malformed stanza, and scope mismatch.
 func TestHostTokenDefectsAreTerminalBeforeGitRuns(t *testing.T) {
 	t.Parallel()

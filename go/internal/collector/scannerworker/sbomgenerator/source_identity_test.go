@@ -13,7 +13,7 @@ import (
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/scope"
 )
 
-// TestAnalyzerEmitsScopeURISourceIdentity pins the #9407 verdict: the SBOM
+// TestAnalyzerEmitsScopeURISourceIdentity pins the SBOM source-identity contract: the SBOM
 // inventory carries no URI, so every sbom fact projects the sanitized claim
 // scope as source_ref.uri — the only URI-shaped, non-local identity in the
 // claim path — with per-fact snapshot records. The SDK satellite contract

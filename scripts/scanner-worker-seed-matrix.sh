@@ -190,7 +190,7 @@ restore_mod
 green "tidy GREEN after seed removal" lane_tidy
 git diff --quiet -- go.mod go.sum || restore_mod
 
-# --- make ci-lint exit status on a go.mod-only drift (eshu-hq/eshu-scanner-worker#31) ---
+# --- make ci-lint exit status on a go.mod-only drift ---
 # Swapping the two lines of the direct require block leaves go.sum untouched,
 # so only the first diff in the Makefile tidy block can catch it.
 python3 - <<'PY'

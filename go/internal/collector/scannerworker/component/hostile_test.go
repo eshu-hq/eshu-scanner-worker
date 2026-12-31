@@ -28,7 +28,7 @@ import (
 	"github.com/eshu-hq/eshu-scanner-worker/go/internal/facts"
 )
 
-// hostileFactCount is the #9380 hostile full-range size: the analyzer's
+// hostileFactCount is the hostile full-range size: the analyzer's
 // MaxFacts ceiling, so the claim is as large as the contract allows.
 const hostileFactCount = 50000
 
@@ -115,13 +115,13 @@ func projectEnvelopes(t *testing.T, envelopes []facts.Envelope) []sdkcollector.F
 	return out
 }
 
-// TestOSRuntimeHostileFullRangePaging is the committed #9380 re-run for the
+// TestOSRuntimeHostileFullRangePaging verifies hostile full-range paging for the
 // osruntime component: 50,000 facts at the real 4,128,768-byte bound,
 // reassembled equal to one direct analysis byte for byte.
 //
 // It reads through the real LocalRootFSProvider with no pin: every fact
 // carries the claim observation time, so the split cannot drift between the
-// stateless per-page calls (eshu-hq/eshu-scanner-worker#33).
+// stateless per-page calls.
 func TestOSRuntimeHostileFullRangePaging(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestOSRuntimeHostileFullRangePaging(t *testing.T) {
 	assertSameFacts(t, "osruntime", got, directOSRuntimeFacts(t, root))
 }
 
-// TestImageHostileFullRangePaging is the #9380 re-run for the image
+// TestImageHostileFullRangePaging verifies hostile full-range paging for the
 // component: 49,999 packages plus the analysis fact make 50,000 facts.
 func TestImageHostileFullRangePaging(t *testing.T) {
 	t.Parallel()
@@ -179,7 +179,7 @@ func (s hostileSBOMSource) Collect(context.Context, scannerworker.ClaimInput) (s
 	return inventory, nil
 }
 
-// TestSBOMHostileFullRangePaging is the #9380 re-run for the SBOM
+// TestSBOMHostileFullRangePaging verifies hostile full-range paging for the SBOM
 // component: one document fact plus 49,999 component facts.
 func TestSBOMHostileFullRangePaging(t *testing.T) {
 	t.Parallel()

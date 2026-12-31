@@ -44,7 +44,7 @@ func runWithSnapshots(t *testing.T, stdin []byte, provider osruntime.SnapshotPro
 
 // TestRunnerRetryableFailureCarriesRetryAfter proves a retryable analyzer
 // failure emits retry_after_seconds on its failure status: the SDK contract
-// rejects a retryable failure status with a zero delay (#9591). The host
+// rejects a retryable failure status with a zero delay. The host
 // validator must accept the page.
 func TestRunnerRetryableFailureCarriesRetryAfter(t *testing.T) {
 	t.Parallel()

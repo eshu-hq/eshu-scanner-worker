@@ -8,9 +8,8 @@ import (
 )
 
 // TestAnalyzerLaneAssignsScannerWorkerToAnalyzerProfiles pins the
-// scanner-vs-reducer lane map that the migration carries from Eshu core
-// (Refs eshu-hq/eshu#8878). The reducer-owned profiles must never resolve
-// to the scanner-worker lane.
+// scanner-vs-reducer lane map carried from Eshu core.
+// The reducer-owned profiles must never resolve to the scanner-worker lane.
 func TestAnalyzerLaneAssignsScannerWorkerToAnalyzerProfiles(t *testing.T) {
 	t.Parallel()
 

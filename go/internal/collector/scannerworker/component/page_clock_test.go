@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-// Like the #9380 full-range runs this re-analyzes 50,000 facts on every
+// Like the hostile full-range runs this re-analyzes 50,000 facts on every
 // stateless call, so it stays out of the race and coverage lane.
 
 //go:build !race
