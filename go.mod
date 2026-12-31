@@ -3,10 +3,10 @@ module github.com/eshu-hq/eshu-scanner-worker
 go 1.26.12
 
 require (
-	github.com/eshu-hq/eshu-sdk/collector v0.5.0
-	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
+	github.com/eshu-hq/eshu-sdk/collector v0.6.1
+	github.com/eshu-hq/eshu-sdk/factschema v0.4.0
 	github.com/eshu-hq/eshu-sdk/otel v0.1.0
-	github.com/eshu-hq/eshu-sdk/runtimecontract v0.5.0
+	github.com/eshu-hq/eshu-sdk/runtimecontract v0.6.1
 	github.com/glebarez/go-sqlite v1.23.0
 	github.com/go-logr/logr v1.4.4
 	github.com/knqyf263/go-rpmdb v0.1.1
