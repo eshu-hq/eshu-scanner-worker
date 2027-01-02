@@ -15,8 +15,6 @@ import (
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
 	sdkotel "github.com/eshu-hq/eshu-sdk/otel"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/telemetrycontract"
-	"github.com/go-logr/logr"
-	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
@@ -63,17 +61,10 @@ var (
 	}
 
 	// otelQuietOnce silences OpenTelemetry's default stderr error handler and
-	// internal logr logger so background OTLP export or env parsing issues never
-	// emit plain-text lines onto canonical JSON stderr.
+	// internal logr logger via eshu-sdk/otel while keeping per-call provider
+	// isolation (DisableGlobalProviders: true) race-free across parallel tests.
 	otelQuietOnce sync.Once
 )
-
-func silenceOTELGlobals() {
-	otelQuietOnce.Do(func() {
-		otel.SetErrorHandler(otel.ErrorHandlerFunc(func(error) {}))
-		otel.SetLogger(logr.Discard())
-	})
-}
 
 // runTelemetry holds the per-invocation OTEL runtime, bounded metric
 // instruments, and canonical stderr logger created by sdkotel.BootstrapCollector.
@@ -114,7 +105,9 @@ func newRunTelemetry(
 	req sdkcollector.Request,
 	spanProcessor sdktrace.SpanProcessor,
 ) (context.Context, *runTelemetry, error) {
-	silenceOTELGlobals()
+	otelQuietOnce.Do(func() {
+		sdkotel.SilenceOTELGlobals(nil)
+	})
 	logWriter := stderr
 	if logWriter == nil {
 		logWriter = io.Discard
