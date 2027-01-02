@@ -3,12 +3,11 @@ module github.com/eshu-hq/eshu-scanner-worker
 go 1.26.12
 
 require (
-	github.com/eshu-hq/eshu-sdk/collector v0.6.1
+	github.com/eshu-hq/eshu-sdk/collector v0.7.0
 	github.com/eshu-hq/eshu-sdk/factschema v0.4.0
-	github.com/eshu-hq/eshu-sdk/otel v0.1.0
-	github.com/eshu-hq/eshu-sdk/runtimecontract v0.6.1
+	github.com/eshu-hq/eshu-sdk/otel v0.2.0
+	github.com/eshu-hq/eshu-sdk/runtimecontract v0.8.0
 	github.com/glebarez/go-sqlite v1.23.0
-	github.com/go-logr/logr v1.4.4
 	github.com/knqyf263/go-rpmdb v0.1.1
 	github.com/xi2/xz v0.0.0-20171230120015-48954b6210f8
 	go.opentelemetry.io/otel v1.48.0
@@ -25,6 +24,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
+	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect

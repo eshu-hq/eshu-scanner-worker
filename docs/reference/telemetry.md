@@ -3,14 +3,20 @@
 All four scanner binaries (`eshu-scanner-component-image`,
 `eshu-scanner-component-sbom`, `eshu-scanner-component-osruntime`, and
 `eshu-scanner-component-go-reachability`) bootstrap OpenTelemetry and
-canonical JSON logging through `github.com/eshu-hq/eshu-sdk/otel`
-(`BootstrapCollector`) inside `go/internal/collector/scannerworker/component`.
+canonical JSON logging through `github.com/eshu-hq/eshu-sdk/otel` (`v0.2.0`,
+`BootstrapCollector`) and
+`github.com/eshu-hq/eshu-sdk/runtimecontract/telemetrycontract` (`v0.8.0`)
+inside `go/internal/collector/scannerworker/component`.
 
 There is no daemon and no `/metrics` HTTP listener. Each short-lived
 `collector-sdk/v1alpha3` invocation records bounded in-process metrics into
 `collector.Result.Telemetry` on `stdout`, writes one canonical JSON log line
-per emitted result to `stderr`, and optionally flushes spans over OTLP with a
-bounded non-fatal shutdown timeout (`500ms` default).
+per emitted result to `stderr`, records panic-free spans
+(`WithoutPanicRecording`), and optionally flushes spans over OTLP with a
+bounded non-fatal shutdown timeout (`500ms` default). Process-wide OTel
+internal `logr` noise and background SDK errors are silenced through
+`sdkotel.SilenceOTELGlobals(nil)` while `BootstrapCollector` keeps
+`DisableGlobalProviders: true` for race-free per-invocation isolation.
 
 ## Service identity
 
@@ -91,8 +97,11 @@ in-process operation when unset:
 |---|---|---|
 | `TRACEPARENT` | W3C traceparent fallback when `request.trace_context` is absent | unset |
 | `TRACESTATE` | W3C tracestate fallback paired with `TRACEPARENT` | unset |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Trace-specific OTLP endpoint override (takes precedence over `OTEL_EXPORTER_OTLP_ENDPOINT`) | unset (falls back to `OTEL_EXPORTER_OTLP_ENDPOINT`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Enables optional OTLP trace export (`http(s)://...` preferred; bare `host:port` supported) | unset (disabled) |
+| `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | Trace-specific OTLP transport protocol override (`grpc` or `http/protobuf`) | unset (falls back to `OTEL_EXPORTER_OTLP_PROTOCOL`) |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | OTLP transport protocol: `grpc` or `http/protobuf` | `grpc` |
+| `OTEL_EXPORTER_OTLP_TRACES_INSECURE` | Trace-specific TLS override for bare `host:port` endpoints when `true` | unset (falls back to `OTEL_EXPORTER_OTLP_INSECURE`) |
 | `OTEL_EXPORTER_OTLP_INSECURE` | Disables TLS for bare `host:port` OTLP endpoints when `true` | `false` |
 
 ## Zero-path and zero-error-text redaction invariants
@@ -108,7 +117,17 @@ backends:
   claim scope IDs, commit SHAs, and credentials (`host_github_app_token`) are
   **never** emitted into `stderr` logs, OTEL spans, or `Result.Telemetry`.
 - `go/internal/collector/scannerworker/component/telemetry_test.go`,
-  `telemetry_error_isolation_test.go`, `runner_input_limit_test.go`,
-  `go_reachability_stage_test.go`, and the per-binary subprocess tests under
-  `go/cmd/scanner-component-*/main_test.go` enforce these invariants with
-  negative sentinel assertions on every CI run.
+  `telemetry_error_isolation_test.go`, `telemetry_boundary_test.go`,
+  `runner_input_limit_test.go`, `go_reachability_stage_test.go`, and the
+  per-binary subprocess tests under `go/cmd/scanner-component-*/main_test.go`
+  enforce these invariants with negative sentinel assertions on every CI run.
+
+## OpenTelemetry SDK boundary
+
+All OpenTelemetry exporter wiring, provider construction, and global `logr`
+error silencing stay behind `github.com/eshu-hq/eshu-sdk/otel`.
+`go/internal/collector/scannerworker/component/telemetry_boundary_test.go`
+scans every non-test Go source file in the repository and fails if any package
+directly imports `go.opentelemetry.io/otel/exporters/...` or
+`github.com/go-logr/logr`, or constructs `sdktrace.NewTracerProvider` or
+`sdkmetric.NewMeterProvider` outside `eshu-sdk/otel`.
